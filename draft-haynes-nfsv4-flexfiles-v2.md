@@ -7978,12 +7978,17 @@ Tightly coupled, trusted stateid:
 
 Mixed:
 :  A metadata server MAY combine the two mechanisms when a
-   file's layout includes both PASSTHROUGH mirrors (where
-   stateid registration is not in play) and chunked mirrors
-   with trusted stateids.  The metadata server rotates
-   synthetic ids for the PASSTHROUGH mirror's data file and
-   issues REVOKE_STATEID for the chunked mirror's data
-   servers.
+   file's layout includes mirrors of both kinds.  The
+   mechanism follows each mirror's storage device, not the
+   mirror's encoding: the metadata server rotates synthetic
+   ids for a mirror whose storage device advertises
+   FFV2_COUPLING_SYNTHETIC_UIDS and issues REVOKE_STATEID
+   for one whose storage device advertises
+   FFV2_COUPLING_TRUSTED_STATEID.  A PASSTHROUGH mirror is
+   the one that can be either, because
+   {{sec-ff_device_addr4}} lets PASSTHROUGH be advertised
+   under any coupling; a chunked mirror is always on a
+   tightly coupled storage device.
 
 #  New NFSv4.2 Error Values
 
