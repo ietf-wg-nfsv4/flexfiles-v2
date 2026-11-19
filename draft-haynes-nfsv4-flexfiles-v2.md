@@ -991,8 +991,8 @@ With this loosely coupled model, the metadata server is not able to fence
 off a single client; it is forced to fence off all clients.  However,
 as the other clients react to the fencing, returning their layouts and
 trying to get new ones, the metadata server can hand out a new uid and
-gid to allow access.  Tight coupling does not have this limitation
-({{sec-layout-revocation}}).
+gid to allow access.  Trusted stateid tight coupling does not
+have this limitation ({{sec-layout-revocation}}).
 
 It is RECOMMENDED to implement common access control methods at the
 storage device file system to allow only the metadata server root
@@ -1030,16 +1030,17 @@ The client authenticates with the storage device and
 receives the same authorization outcome it would have
 received via the metadata server.  In the case of tight
 coupling, fencing is the responsibility of the control
-protocol: it prevents access by a client to a file by
-invalidating the corresponding stateid on the storage device,
-and the client receives NFS4ERR_BAD_STATEID.  For trusted
-stateid tight coupling that is REVOKE_STATEID and
-BULK_REVOKE_STATEID; {{sec-layout-revocation}} gives the
-mechanism for each coupling model, including a file whose
-layout has both PASSTHROUGH and chunked mirrors.  A
-deployment with a back-end control protocol of its own
-achieves the same effect through that protocol, which this
-document does not specify.
+protocol, which prevents a client's access to a file by
+invalidating the stateid the storage device holds for it.
+Under trusted stateid tight coupling that is REVOKE_STATEID
+or BULK_REVOKE_STATEID, and the client receives
+NFS4ERR_BAD_STATEID.  {{sec-layout-revocation}} gives that
+mechanism, the synthetic-id mechanism, and the combination of
+the two for a file whose layout has both PASSTHROUGH and
+chunked mirrors.  A deployment with a back-end control
+protocol of its own achieves the same effect through that
+protocol, which this document does not specify, including
+which error a fenced client receives.
 
 The client need not know the model used between the metadata server and
 the storage device.  It need only react consistently to any errors in
