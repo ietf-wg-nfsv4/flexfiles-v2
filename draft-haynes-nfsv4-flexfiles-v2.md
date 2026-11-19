@@ -14963,15 +14963,20 @@ Downgrade to loose coupling:
    the FFV2_COUPLING_TRUSTED_STATEID bit clear, and at
    LAYOUTGET ({{sec-tight-coupling-layoutget}}) the same
    error requires the metadata server to clear a bit it
-   had already set.  Either way the metadata server falls
-   back to the synthetic-uid model
+   had already set.  What the metadata server does then
+   depends on the encoding
+   ({{sec-tight-coupling-probe}}).  For a PASSTHROUGH
+   mirror it falls back to the synthetic-uid model
    ({{sec-Fencing-Clients}}), which provides a level of
    security equivalent to AUTH_SYS, and the client is told
-   nothing is wrong.  An on-path attacker that can inject
-   one reply on an unprotected control session therefore
-   selects the weaker of the two coupling models; repeated
-   NFS4ERR_DELAY reaches the same result by exhausting the
-   metadata server's LAYOUTGET-response budget.  The
+   nothing is wrong: an on-path attacker that can inject
+   one reply on an unprotected control session selects the
+   weaker of the two coupling models.  For any other
+   encoding the storage device becomes unusable for the
+   mirror, so the same forged reply denies service rather
+   than weakening authorization.  Repeated NFS4ERR_DELAY
+   reaches either result by exhausting the metadata
+   server's LAYOUTGET-response budget.  The
    integrity protection
    {{sec-tight-coupling-control-session}} requires is what
    closes both paths: it is the only mechanism here that
