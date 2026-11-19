@@ -7059,9 +7059,7 @@ when issued by the metadata server:
    new metadata-level file.  On a storage device advertising
    FFV2_COUPLING_SYNTHETIC_UIDS, SETATTR also carries the
    synthetic uid and gid rotation that fences clients
-   ({{sec-Fencing-Clients}}); a storage device that serves only
-   non-PASSTHROUGH mirrors is never fenced that way
-   ({{sec-layout-revocation}}).
+   ({{sec-Fencing-Clients}}).
 -  CREATE ({{Section 18.4 of RFC8881}}): the metadata server's own
    allocation of data files on the data server.
 -  REMOVE ({{Section 18.25 of RFC8881}}): cleanup on metadata server file
