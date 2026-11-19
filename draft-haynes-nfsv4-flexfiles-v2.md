@@ -9520,12 +9520,21 @@ restrict availability to the tight coupling profile.
 
 All CHUNK operations MUST be issued under an active flexible
 file v2 layout obtained via LAYOUTGET against the metadata
-server.  Because encodings that use CHUNK operations require tight coupling (see
-the three constraints in {{sec-ff_device_addr4}}), the presented
-stateid is the tight coupling registered layout stateid, and the
-data server MUST validate it against its per-file trust table:
-a stateid not present in the trust table MUST be rejected with
-NFS4ERR_BAD_STATEID per {{sec-TRUST_STATEID}}.  The anonymous
+server.  Because encodings that use CHUNK operations require
+tight coupling (see the three constraints in
+{{sec-ff_device_addr4}}), the presented stateid is a
+metadata-server-registered layout stateid, and the data server
+MUST validate it against the registration its control protocol
+gives it.  Under trusted stateid tight coupling that
+registration is the per-file trust table, and a stateid not
+present in the trust table MUST be rejected with
+NFS4ERR_BAD_STATEID per {{sec-TRUST_STATEID}}.  A data server
+whose deployment uses a back-end control protocol instead
+(FFV2_COUPLING_TIGHTLY_COUPLED without
+FFV2_COUPLING_TRUSTED_STATEID) holds no trust table; it
+validates the stateid against that protocol's registration and
+MUST reject an unregistered stateid with the same error.  This
+document does not specify that protocol.  The anonymous
 stateid is reserved for PASSTHROUGH mirrors under loose coupling
 ({{sec-encoding-negotiation}}) and MUST NOT appear on a CHUNK
 operation; a data server receiving a CHUNK operation with the
@@ -12100,14 +12109,21 @@ client-presented, metadata-server-assigned: the client presents the
 32-bit layout-granted identity that the metadata server
 established in ffv2m_client_id (see {{sec-ffv2-mirror4}}) at
 layout-grant time; the client MUST NOT substitute any other
-value.  Because encodings that use CHUNK operations require tight coupling
-({{sec-ff_device_addr4}}), the data server always has an
-authoritative binding for this identity: the metadata server
-registers it via tsa_client_id in TRUST_STATEID alongside the layout stateid.  The
-data server MUST compare cwa_client_id against the
-tsa_client_id recorded in its trust table for the presented
-layout stateid, and MUST reject a mismatch with
-NFS4ERR_BAD_STATEID: a client that presents a cwa_client_id
+value.  Because encodings that use CHUNK operations require
+tight coupling ({{sec-ff_device_addr4}}), the data server
+always has an authoritative binding for this identity, from
+the control protocol in use.  Under trusted stateid tight
+coupling the metadata server registers it via tsa_client_id in
+TRUST_STATEID alongside the layout stateid, and the data server
+MUST compare cwa_client_id against the tsa_client_id recorded
+in its trust table for the presented layout stateid.  A data
+server whose deployment uses a back-end control protocol
+instead (FFV2_COUPLING_TIGHTLY_COUPLED without
+FFV2_COUPLING_TRUSTED_STATEID) MUST compare cwa_client_id
+against the identity that protocol bound to the presented
+layout stateid.  Either way the data server MUST reject a
+mismatch with NFS4ERR_BAD_STATEID: a client that presents a
+cwa_client_id
 different from its layout's ffv2m_client_id is spoofing
 another writer's identity.  `cwa_client_id` MUST NOT be the
 reserved sentinels CHUNK_GUARD_CLIENT_ID_NONE or
