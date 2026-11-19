@@ -1286,8 +1286,9 @@ Capability probe:
    (see {{sec-tight-coupling-probe}}).  A storage device that
    supports tight coupling MUST reject the probe with
    NFS4ERR_INVAL; a storage device that does not support tight
-   coupling returns NFS4ERR_NOTSUPP and the metadata server
-   falls back to loose coupling.  The metadata server records
+   coupling returns NFS4ERR_NOTSUPP, which leaves it loosely
+   coupled with the consequences
+   {{sec-tight-coupling-probe}} gives.  The metadata server records
    result per storage device by setting the
    FFV2_COUPLING_TRUSTED_STATEID bit in ffv2dv_coupling on
    success (leaving the bit clear on NFS4ERR_NOTSUPP).
@@ -1449,9 +1450,10 @@ document.
 A storage device that does not implement TRUST_STATEID is treated
 as not supporting trusted stateid tight coupling specifically; the
 capability probe in {{sec-tight-coupling-probe}} detects this and
-the metadata server falls back to loose coupling
-({{sec-tight-coupling-compat}}) or, if the storage device's own
-control protocol is in use, that protocol governs.  Within the
+states what the metadata server may then do with that storage
+device, with {{sec-tight-coupling-compat}} covering a mixed
+deployment.  If the storage device's own control protocol is in
+use, that protocol governs instead.  Within the
 remainder of {{sec-tight-coupling-control}} and its subsections,
 unqualified references to "tight coupling" or "tightly coupled"
 refer to the trusted stateid variant defined here.
@@ -1499,9 +1501,18 @@ NFS4ERR_NOTSUPP:
    storage device.  The metadata server leaves the
    FFV2_COUPLING_TRUSTED_STATEID bit clear in ffv2dv_coupling
    for this storage device.  If ffv2dv_coupling has no other
-   tight coupling bits set for this storage device, the
-   metadata server falls back to the synthetic-uid model
-   (anonymous stateid plus fencing).
+   tight coupling bits set for this storage device, that
+   storage device is loosely coupled, and what the metadata
+   server may do with it depends on the encoding.  For a
+   PASSTHROUGH mirror it falls back to the synthetic-uid
+   model (anonymous stateid plus fencing).  For any other
+   encoding there is no fallback: {{sec-ff_device_addr4}}
+   forbids placing such a mirror on a loosely coupled
+   storage device, so the metadata server MUST NOT include
+   that storage device in one.  A deployment that intended a
+   chunked encoding there has a storage device that cannot
+   serve it; the metadata server does not change the
+   encoding to compensate.
 
 NFS4ERR_INVAL:
 :  trusted stateid tight coupling is supported.  The anonymous
@@ -1997,7 +2008,8 @@ requirement: the re-layout path handles recovery in all cases.
 -  NFSv4.2 storage devices for which the TRUST_STATEID probe
    returns NFS4ERR_NOTSUPP are treated as loosely coupled;
    fencing is the only revocation mechanism, the same as for
-   NFSv3.
+   NFSv3, and they can serve only the encodings loose
+   coupling admits ({{sec-tight-coupling-probe}}).
 
 -  NFSv4.2 storage devices for which the probe returns
    NFS4ERR_INVAL support tight coupling; the metadata server uses
