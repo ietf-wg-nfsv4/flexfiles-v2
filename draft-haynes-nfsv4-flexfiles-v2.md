@@ -1146,13 +1146,13 @@ agreed between the two.  For trusted stateid tight coupling the
 metadata server establishes the storage device's support over
 the NFS protocol, by the capability probe in
 {{sec-tight-coupling-probe}}.  For any other tight coupling
-control protocol, and for the decision to deploy loose coupling
-where the restrictions in {{sec-ff_device_addr4}} permit it, the
-metadata server uses out-of-band signals: administrative
-configuration, the choice and capabilities of the control
-protocol between the metadata server and the storage device, the
-storage device's data-path protocol version, and the storage
-device's backend architecture.  At the NFS protocol level, the
+control protocol the metadata server uses out-of-band signals,
+as it does when deploying loose coupling where
+{{sec-ff_device_addr4}} permits it.  Those signals are
+administrative configuration, the choice and capabilities of the
+control protocol between the metadata server and the storage
+device, the storage device's data-path protocol version, and the
+storage device's backend architecture.  At the NFS protocol level, the
 metadata server's expectations of the storage device follow
 these classifications:
 
@@ -1168,11 +1168,13 @@ these classifications:
 
 -  NFSv4.1+ storage devices that identify themselves with
    the EXCHGID4_FLAG_USE_PNFS_DS flag set in EXCHANGE_ID
-   can potentially be tightly coupled.  They implement the
-   global stateid model described in {{RFC8881}}, through
-   this document's TRUST_STATEID family where the probe in
-   {{sec-tight-coupling-probe}} confirms it and through a
-   back-end control protocol otherwise.
+   can potentially be tightly coupled.  Where they are, they
+   implement the global stateid model described in
+   {{RFC8881}}, through this document's TRUST_STATEID family
+   when the probe in {{sec-tight-coupling-probe}} confirms
+   it, or through a back-end control protocol.  A storage
+   device for which neither applies is treated as loosely
+   coupled ({{sec-tight-coupling-compat}}).
 
 The flag establishes only that the storage device can
 potentially be tightly coupled.  Tight coupling additionally
@@ -2003,8 +2005,8 @@ requirement: the re-layout path handles recovery in all cases.
    BULK_REVOKE_STATEID for revocation instead of fencing.
 
 A single deployment MAY contain a mix of tight-coupled and
-loose-coupled storage devices; each is negotiated independently
-via the probe.
+loose-coupled storage devices; each is established
+independently by the probe.
 
 #  Device Addressing and Discovery
 
