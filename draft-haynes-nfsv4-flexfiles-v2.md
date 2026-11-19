@@ -1156,15 +1156,18 @@ storage device's backend architecture.  At the NFS protocol level, the
 metadata server's expectations of the storage device follow
 these classifications:
 
--  Storage devices implementing the NFSv3 or NFSv4.0
-   protocols on the data path are treated as loosely
-   coupled.
+-  Storage devices implementing the NFSv3 protocol on the
+   data path are treated as loosely coupled.  A flexible
+   file v2 layout cannot name an NFSv4.0 storage device:
+   {{sec-ff_device_addr4}} requires ffv2dv_minorversion to
+   be 1 or 2 when ffv2dv_version is 4, so the flexible file
+   v1 layout's NFSv4.0 case does not arise here.
 
 -  NFSv4.1+ storage devices that do not return the
    EXCHGID4_FLAG_USE_PNFS_DS flag in EXCHANGE_ID indicate
    that they are to be treated as loosely coupled.  From
    the locking viewpoint, they are treated in the same way
-   as NFSv4.0 storage devices.
+   as NFSv3 storage devices.
 
 -  NFSv4.1+ storage devices that identify themselves with
    the EXCHGID4_FLAG_USE_PNFS_DS flag set in EXCHANGE_ID
