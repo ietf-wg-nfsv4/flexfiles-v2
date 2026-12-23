@@ -29,6 +29,7 @@ author:
     email: loghyr@gmail.com
 
 normative:
+  RFC1813:
   I-D.haynes-nfsv4-trusted-stateids:
     title: pNFS Trusted Stateid Control Protocol
     author:
@@ -49,11 +50,11 @@ normative:
   RFC8126:
   RFC8178:
   RFC8434:
-  RFC8435:
   RFC8881:
   RFC9289:
 
 informative:
+  RFC8435:
   POSIX:
     title: "IEEE Standard for Information Technology--Portable Operating System Interface (POSIX) Base Specifications, Issue 8"
     author:
@@ -76,7 +77,6 @@ informative:
     author:
       - org: IANA
     date: false
-  RFC1813:
   RFC1950:
   RFC2083:
   RFC3720:
@@ -966,11 +966,11 @@ no way to prevent clients from using layouts inappropriately.  To
 enable client use in that environment, this document specifies how
 security, state, and locking are managed.
 
-The loosely and tightly coupled locking models defined in {{Section
-2.3 of RFC8435}} apply equally to this layout type, including the use
-of anonymous stateids with loosely coupled storage devices, the
-handling of lock and delegation stateids, and the mandatory byte range
-lock requirements for the tightly coupled model.
+The state and locking rules for this layout type are specified in
+{{sec-state-locking}}. Anonymous stateids and client-side lock
+enforcement follow {{sec-locking-loose}}. Storage-device state
+enforcement and mandatory byte range locking follow
+{{sec-locking-tight}}.
 
 ##  LAYOUTCOMMIT
 
@@ -1219,7 +1219,7 @@ control protocol that conveys the authorization decision
 directly.  A metadata server deploying with such a storage
 device cannot fall back to loose coupling.
 
-###  Loosely Coupled Locking Model
+###  Loosely Coupled Locking Model {#sec-locking-loose}
 
 When locking-related operations are requested, they are primarily dealt
 with by the metadata server, which generates the appropriate stateids.
@@ -1253,8 +1253,8 @@ as follows:
 -  TEST_STATEID and FREE_STATEID are processed locally on the
    metadata server, without storage device involvement.
 
-All I/O operations to the storage device are done using the anonymous
-stateid.  Thus, the storage device has no information about the openowner
+For NFSv4 I/O to a loosely coupled storage device, the client uses
+the anonymous stateid.  Thus, the storage device has no information about the openowner
 and lockowner responsible for issuing a particular I/O operation.
 As a result:
 
@@ -1279,15 +1279,49 @@ the metadata server may need to use fencing to prevent revoked stateids
 from being relied upon by a client unaware of the fact that they have
 been revoked.
 
-###  Tightly Coupled Locking Model
+###  Tightly Coupled Locking Model {#sec-locking-tight}
 
 Tight coupling uses a control protocol between the metadata server
-and storage devices. The general open, share, lock, and delegation
-responsibilities in {{Section 2.3.2 of RFC8435}} remain applicable.
+and storage devices. The metadata server manages OPEN/share state,
+byte range locks, and delegation recalls. A backend protocol that
+accepts OPEN, lock, or delegation stateids on data I/O MUST convey
+the applicable associations and changes:
+
+- OPEN state binds the authorized file, client, and openowner to
+  access and share-deny modes.
+- OPEN_DOWNGRADE and CLOSE update or retire the affected
+  association without withdrawing unrelated grants.
+- An advisory lock stateid accepted on data I/O identifies its
+  corresponding OPEN state.
+- Mandatory locks identify the client, openowner, lockowner,
+  range, and lock type at every storage device that can receive
+  I/O.
+- A delegation stateid accepted on data I/O identifies its
+  filehandle and delegation type; recall can invalidate that
+  association.
+- TEST_STATEID is handled by the metadata server. FREE_STATEID
+  retires the corresponding storage-device association when one
+  exists.
+
+The backend protocol MUST synchronize storage-device state loss or
+lease expiry. Metadata-server revocation or lease expiry MUST
+withdraw affected authorization or fence access.
+
 This document binds the control protocol in
 {{I-D.haynes-nfsv4-trusted-stateids}} to the flexible file v2 layout
 in {{sec-tight-coupling-control}}. A deployment can instead use an
 established backend protocol under FFV2_COUPLING_TIGHTLY_COUPLED.
+
+Clients MUST retain valid metadata-server OPEN authorization for
+data I/O and enforce share reservations locally. Before completing
+a metadata-server state change that storage devices cannot
+enforce, the metadata server MUST prevent any conflicting data
+access. For trusted grants, it MUST revoke and drain the affected
+authorization under {{sec-tight-coupling-revocation}}. The metadata
+server MUST NOT grant a layout if it cannot maintain the required
+OPEN/share, locking, or delegation semantics. Per-grant withdrawal
+does not by itself retire unrelated identities' grants or common
+layout-control state.
 
 The trusted stateid protocol registers data authorization, not
 openowner, lockowner, byte-range, or delegation associations.
@@ -2093,12 +2127,9 @@ prevent collisions across concurrent writers.
 ~~~
 {: #fig-ffv2_file_info4 title="The ffv2_file_info4" }
 
-The ffv2_file_info4 is a new structure that resolves the
-stateid-vs-fh_vers pairing issue discussed in {{Section 5.1 of
-RFC8435}}.  In {{RFC8435}}'s flexible file v1 layout, a singleton
-ffv2ds_stateid was paired with an ffv2ds_fh_vers array, forcing every
-fh_vers on a data server to share one stateid.  In
-{{fig-ffv2_file_info4}} each fh_vers has its own stateid alongside it.
+Each ffv2_file_info4 entry associates ffv2fi_fh_vers with
+ffv2fi_stateid, as shown in {{fig-ffv2_file_info4}}. Different
+filehandles for a data server can therefore use different stateids.
 
 For an unavailable entry, {{sec-unavailable-shards}} requires an
 anonymous stateid. For a usable entry, the stateid value depends on
@@ -2349,9 +2380,10 @@ cover any excluded member retaining old authorization or chunk state.
 The ffv2_data_server4 (in {{fig-ffv2_data_server4}}) describes a data
 file and how to access it via the different NFS protocols.
 
-- ffv2ds_deviceid names the data server; see the flexible
-  file v1 layout ({{RFC8435}}) for the deviceid model this
-  layout inherits.
+- ffv2ds_deviceid is the opaque deviceid4 value used with
+  GETDEVICEINFO to obtain the address and protocol capabilities
+  specified in {{sec-ff_device_addr4}}. Its scope and lifetime
+  follow the pNFS device-ID rules in {{Section 12.2.10 of RFC8881}}.
 - ffv2ds_efficiency is the metadata-server-assigned mirror
   ranking used for read-mirror selection
   ({{sec-select-mirror}}).
@@ -2496,12 +2528,10 @@ intermediate stripes level so a single mirror MAY carry
 multiple stripe groups, and pushes the striping-mode metadata
 (ffv2m_striping, ffv2m_striping_unit_size) down onto the mirror
 (see {{sec-ffv2-mirror4}}) rather than onto the layout as
-{{RFC8435}} does with the layout-level ffl_stripe_unit.  The
-ffv2_striping4 enum (FFV2_STRIPING_NONE / _SPARSE / _DENSE)
-inherits its meaning from {{Section 13.3 of RFC8881}} and
-{{Section 5.1 of RFC8435}}; the flexible file v2 layout
-evolution is that the striping mode is a per-mirror decision
-rather than a per-layout one.
+{{RFC8435}} does with the layout-level ffl_stripe_unit.  The ffv2_striping4 values FFV2_STRIPING_NONE, FFV2_STRIPING_SPARSE,
+and FFV2_STRIPING_DENSE and their logical-to-physical offset
+mappings are defined in {{sec-striping}}. Each mirror selects its
+own striping mode and stripe-unit size.
 
 ## ffv2_mirror4 {#sec-ffv2-mirror4}
 
@@ -6621,16 +6651,13 @@ Authenticated malicious client protection:
 
 # NFSv4.2 Operations Allowed to Data Files {#sec-ds-ops}
 
-In the Flexible File Version 1 Layout Type ({{RFC8435}}), the data path
-between client and data server was NFSv3 ({{RFC1813}}); the
-operations a client sent to a data file were limited to READ,
-WRITE, and COMMIT, and the operations the metadata server sent on
-its control plane to the data server were limited to GETATTR,
-SETATTR, CREATE, and REMOVE.  An NFSv4.2 data server, as used by
-the Flexible File Version 2 Layout Type, exposes a much larger
-operation set.  This section defines which operations a client MAY
-send to a data file, which operations the metadata server MAY
-send, and which operations a data server MUST reject.
+For NFSv4.2 data files, this section defines which operations a
+client MAY send, which operations the metadata server MAY send,
+and which operations a data server MUST reject. Chunked encodings
+use the CHUNK operations defined in {{sec-new-ops}}. PASSTHROUGH
+also supports older NFS versions; their client data operations are
+specified in {{sec-passthrough-data-ops}} and use the protocol
+version advertised under {{sec-ff_device_addr4}}.
 
 The restrictions below apply only to operations directed at a data
 file on a data server.  Clients retain the full NFSv4.2 operation
@@ -6869,13 +6896,20 @@ is not required to include an encoding implementation.  The
 delegation rule above accommodates a metadata server that has
 geometry knowledge only.
 
-### PASSTHROUGH Data Files (FFV2_ENCODING_PASSTHROUGH)
+### PASSTHROUGH Data Files (FFV2_ENCODING_PASSTHROUGH) {#sec-passthrough-data-ops}
 
 For a mirror whose ffv2m_encoding_type_data is
 FFV2_ENCODING_PASSTHROUGH (see {{sec-encoding-passthrough}}),
-client operations on the data file follow the same pattern as
-the File Layout Type in {{Section 13.6 of RFC8881}} and the
-Flexible File Version 1 Layout Type in {{RFC8435}}:
+data transfer and write stability use READ, WRITE, and COMMIT.
+For NFSv3, these operations are defined in {{RFC1813}} and carry
+no stateid. For NFSv4, their definitions are in {{RFC8881}}. The
+coupling model and stateid rules are specified in
+{{sec-state-locking}}; the trusted stateid binding is specified in
+{{sec-tight-coupling-control}}.
+
+The following operation requirements apply to NFSv4 data files.
+Operations defined in NFSv4.2 are permitted only when the device
+advertises NFSv4.2.
 
 Required:
 
