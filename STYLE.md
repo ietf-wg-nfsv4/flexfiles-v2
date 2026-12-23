@@ -29,6 +29,11 @@ exceptions are stated per rule.
 **Write what is, not how it came to be.** The reader has no access to the
 review thread, the previous revision, or the rename history.
 
+- Use publication-stable wording: "this document" for the text,
+  "this specification" for its requirements, and "this protocol" for
+  protocol behavior. Avoid "this draft" and refer to companion
+  specifications as documents. Keep "Internet-Draft" when naming the
+  publication type and retain historical uses where appropriate.
 - No reviewer attribution in normative prose. Not "the review flagged",
   "as noted", "we changed". Attribute a requirement to its consequence.
   (`e248992f`)

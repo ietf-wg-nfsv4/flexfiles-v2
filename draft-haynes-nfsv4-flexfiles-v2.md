@@ -279,7 +279,7 @@ selects the desired layout type in its LAYOUTGET request.
 
 Workloads that need both the throughput of parallel pNFS
 data servers and the durability of erasure coding have
-driven the work in this draft.  The deployments span
+driven the work in this document.  The deployments span
 scientific-instrumentation pipelines that produce
 petabytes of detector data per year, training-checkpoint
 files written hot from machine-learning jobs, archive
@@ -303,7 +303,7 @@ to the writers, which scale horizontally with the
 workload, and lets the data servers stay close to their
 strength -- storing and serving bytes.  Flexible file v1
 layout ({{RFC8435}}) already chose client-side compute by
-placing replication at the writer; this draft extends that
+placing replication at the writer; this specification extends that
 choice to client-side erasure coding.  Benchmark
 measurements summarized in {{sec-implementation-status}}
 confirm that the resulting overhead is competitive with
@@ -332,7 +332,7 @@ Distributed consensus is operationally expensive,
 introduces a synchronization cost on every write, and
 makes the data servers themselves stateful peers in a way
 that closes off the simpler implementations the protocol
-is designed to accommodate.  Instead, this draft uses two
+is designed to accommodate.  Instead, this protocol uses two
 narrowly-scoped primitives that together provide just
 enough on-wire reconciliation: the chunk_guard4
 compare-and-swap (CAS) and the CB_CHUNK_REPAIR callback.
@@ -385,7 +385,7 @@ on purpose: the hot path pays for an 8-byte header and a
 local CAS; the cold path pays for a selected actor and a
 small number of round-trips.
 
-The CHUNK operation set in this draft is the minimum
+The CHUNK operation set in this document is the minimum
 sufficient to drive the chunk state machine
 ({{sec-system-model-chunk-state}}) plus the repair flow
 above.  CHUNK_WRITE places PENDING content; CHUNK_FINALIZE
@@ -412,7 +412,7 @@ representation on the data server.  Different
 implementations resolve these choices differently and
 remain conformant.  TRUST_STATEID
 ({{sec-tight-coupling-control}}) is one such control
-protocol that this draft defines; storage devices with
+protocol that this document defines; storage devices with
 their own established control protocols are conformant
 without implementing it.  The tagged checksum4
 ({{sec-checksum4}}) lets the metadata server pick any
@@ -429,7 +429,7 @@ the transition windows when the file is being assimilated
 from a non-erasure-coded source, re-encoded from one
 encoding to another, or recovered from a correlated encoding
 failure through a mirror under a different encoding.
-This draft allows a single file's layout to contain
+This protocol allows a single file's layout to contain
 mirrors under different encodings.  The
 heterogeneous-mirror capability is not a steady-state
 expectation; most files have one encoding most of the
@@ -732,14 +732,14 @@ proxy server:
 
 :  a peer of the metadata server, defined in
 {{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}} (hereafter "the
-proxy server draft"), that admits client I/O on the metadata
+proxy server document"), that admits client I/O on the metadata
 server's behalf -- either as a translator for clients that
 cannot speak the file's native encoding, or as a proxy-mediated
 data path during whole-file move and repair operations.  A
 proxy server may have additional roles.  This document cites
-the proxy server draft only when referencing a specific rule
+the proxy server document only when referencing a specific rule
 or section within it; other mentions of "proxy server" or "the
-proxy server draft" in this document refer to the same reference
+proxy server document" in this document refer to the same reference
 without repeating the citation.
 
 recalling a layout:
@@ -1932,7 +1932,7 @@ arriving during a transition sees a single layout naming the
 proxy server rather than two layouts naming the source and
 destination encodings, and the rule that the metadata server's
 commit of a transition is a single transaction -- is specified
-in the proxy server draft
+in the proxy server document
 ({{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}}), in the
 sections "Layout Shape During a Proxy Operation" and "Atomic
 commit on PROXY_DONE".  This document specifies the per-mirror
@@ -2245,7 +2245,7 @@ mirror entries have FFV2_DS_FLAGS_PROXY set on their
 ffv2_data_server4; the client directs I/O for that mirror
 to the proxy, which translates on behalf of the client.  The
 proxy server protocol itself is specified in the proxy server
-draft; this document defines only the layout flag (this bit)
+document; this document defines only the layout flag (this bit)
 that lets the metadata server mark a data-server entry as
 proxy-mediated.
 
@@ -2816,7 +2816,7 @@ Metadata-server selection for an existing file:
    existing file is a separate operation (see the
    heterogeneous mirror set primitive in
    {{sec-heterogeneous-mirrors}} and the migration paths in the
-   proxy server draft), not a consequence of a LAYOUTGET hint.  In this case
+   proxy server document), not a consequence of a LAYOUTGET hint.  In this case
    ffv2lh_supported_types is not a selection input; it is an
    admissibility check.  The metadata server issues a layout
    with the file's actual encoding and evaluates whether the
@@ -2860,7 +2860,7 @@ Fallback when no overlap exists:
        for the encoding-ignorant client that the metadata-server I/O
        fallback loses.  The proxy registration, directive, and
        credential-forwarding rules are defined in the proxy server
-       draft; this draft defines only the layout flag
+       document; this document defines only the layout flag
        (FFV2_DS_FLAGS_PROXY in
        {{sec-ffv2_ds_flags4}}) that makes the proxy visible to
        the client.
@@ -4513,7 +4513,7 @@ The two-mirror layout shown in {{fig-example_mixing}} is the
 file's full mirror set as known to the metadata server.  A
 client that arrives during the assimilation or migration window
 above does not necessarily receive that layout; per the
-proxy server draft, the client gets a single layout naming the
+proxy server document, the client gets a single layout naming the
 proxy server as a single endpoint, and the proxy server selects
 which of the file's
 mirrors to read from or write to on the client's behalf.  The
@@ -4563,7 +4563,7 @@ machinery is involved.  The client receives a layout
 enumerating the mirrors at different `ffv2m_coding` values and
 routes chunk operations to the appropriate data server per
 segment (or, if the client cannot speak one of the encodings,
-requests proxy mediation per the proxy server draft's section
+requests proxy mediation per the proxy server document's section
 "Encoding Translation for Encoding-Ignorant Clients"
 ({{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}})).  The layout
 machinery that supports this case is exactly the per-mirror
@@ -5732,7 +5732,7 @@ metadata-server-directed CB_CHUNK_REPAIR.  Independent of the actor role,
 any entity may operate as encoding-aware (issuing CHUNK
 operations directly against data servers) or encoding-unaware
 (operating through the proxy server mediated READ / WRITE path
-described in the proxy server draft).  Proxy-server registration
+described in the proxy server document).  Proxy-server registration
 carries the encoding capability
 explicitly; direct pNFS clients reveal their encoding posture
 implicitly through the operations they issue.
@@ -14261,7 +14261,7 @@ Implementation:
 :  `reffs` is an NFSv4.2 server written in C that acts as both a
    metadata server and a data server in a flexible file v2 layout
    deployment.  A separate binary implements the proxy server role
-   defined in the proxy server draft.  `ec_demo` is a client-side
+   defined in the proxy server document.  `ec_demo` is a client-side
    library with a demonstration driver that
    exercises the flexible file v2 layout data path over NFSv4.2.
 
@@ -14643,7 +14643,7 @@ v2 write overhead measured above.
 
 This appendix records design alternatives that were
 considered and rejected during the development of this
-specification.  It is reviewer-aid material in this draft
+specification.  It is reviewer-aid material in this document
 and is retained in the final RFC as design-history
 context for future implementers; the alternatives below
 are not part of the normative specification.
@@ -14902,7 +14902,7 @@ rather than to a global mapping table.
 {:numbered="false" removeInRFC="true"}
 
 This appendix captures a working-group concern raised
-during the review of an earlier revision of this draft:
+during the review of an earlier revision of this document:
 the source of the concern, the question as the working
 group asked it, the authors' understanding of what was
 being asked, and how the current specification addresses
@@ -15012,7 +15012,7 @@ which talk to the data servers directly.
 {:numbered="false" removeInRFC="true"}
 
 This appendix captures a working-group concern raised
-during the review of an earlier revision of this draft:
+during the review of an earlier revision of this document:
 the source of the concern, the question as the working
 group asked it, the authors' understanding of what was
 being asked, and how the current specification addresses
@@ -15142,7 +15142,7 @@ coupled storage devices.
 The authors thank Dave Noveck, Chuck Lever, Tigran
 Mkrtchyan, Rick Macklem, Christoph Hellwig, and Sorin
 Faibish for their detailed review of earlier revisions of
-this draft.  Their comments shaped the system model
+this document.  Their comments shaped the system model
 presentation, the chunk lifecycle and guard semantics, the
 trusted stateid design, and many smaller choices recorded
 throughout the
