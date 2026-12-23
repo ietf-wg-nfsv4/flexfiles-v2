@@ -170,6 +170,10 @@ server and use already-existing protocols.  Data protection is also
 added to provide integrity.  Both Client-side mirroring and the
 erasure coding algorithms are used for data protection.
 
+The consistency goal of the flexible file v2 layout is RAID
+consistency across the shards that make up an encoded stripe, not
+POSIX write ordering across arbitrary application writes.
+
 --- note_Note_to_Readers
 
 This is an individual submission and does not reflect Working Group
@@ -187,6 +191,10 @@ and methods of arranging data on storage devices.  {{RFC8435}} defined
 the Flexible File Version 1 Layout Type used with file-based data
 servers that are accessed using the NFS protocols: NFSv3 {{RFC1813}},
 NFSv4.0 {{RFC7530}}, NFSv4.1 {{RFC8881}}, and NFSv4.2 {{RFC7862}}.
+
+The consistency goal of the flexible file v2 layout is RAID
+consistency across the shards that make up an encoded stripe, not
+POSIX write ordering across arbitrary application writes.
 
 A metadata server that supports the Flexible File Version 2 Layout
 Type MUST be an NFSv4.2 server.  The imported trusted stateid control protocol and this document's
@@ -438,10 +446,7 @@ happen while the file remains readable.  The deployment
 cases that drive the allowance are catalogued in
 {{sec-use-cases}}.
 
-Scope note: the consistency goal of flexible file v2
-layout is RAID consistency across the shards that make
-up an encoded stripe, not POSIX write ordering across
-arbitrary application writes.  The protocol does not
+The protocol does not
 attempt to make overlapping application writes from
 different clients atomic; that is the province of file
 locking ({{Section 12 of RFC8881}}) and of application-level
