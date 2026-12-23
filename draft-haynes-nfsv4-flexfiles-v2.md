@@ -312,12 +312,18 @@ workload, and lets the data servers stay close to their
 strength -- storing and serving bytes.  Flexible file v1
 layout ({{RFC8435}}) already chose client-side compute by
 placing replication at the writer; this specification extends that
-choice to client-side erasure coding.  Benchmark
-measurements summarized in {{sec-implementation-status}}
+choice to client-side erasure coding.
+
+<cref anchor="cref-implementation-evidence">
+RFC Editor: Remove this implementation evidence before publication,
+together with the Implementation Status section.
+Benchmark
+measurements summarized in <xref target="sec-implementation-status"/>
 confirm that the resulting overhead is competitive with
 server-side encoding on realistic workloads and that the
 encoding compute scales with the writer population rather
 than with the data-server count.
+</cref>
 
 Client-side erasure coding has a corollary that protocol
 designers cannot avoid: when a client fans a stripe out
