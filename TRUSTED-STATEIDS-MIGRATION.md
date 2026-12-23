@@ -58,12 +58,26 @@ CHUNK admission, proxy/repair identity handling, and chunk-lock escrow.
   backend filehandle/token/tag pairs. First-leg and proxy-control
   tokens are not relayed into the backend grant scope.
 
-## Initial registration coverage
+## Unavailable positions
 
-The imported control binding initially requires complete registered
-stripes. Complete-mirror omission follows the shared write-membership
-barriers. A separate author-requested unavailable-position extension
-will preserve degraded k-of-n grants without shortening shard arrays.
+The author explicitly selected an unavailable-device flag to preserve
+k-of-n grants. FFV2_DS_FLAGS_UNAVAILABLE uses proposed bit 0x20.
+Positions remain in the original k+m array; clients do not reindex
+shards, change encoding parameters, or count absent members as success.
+Every stripe needs a subset satisfying the encoding's reconstruction
+criterion and at least k usable positions.
+
+Ordinary concurrent RW grants share participating mirror/stripe
+coverage and each stripe's active member set. Whole-mirror omission
+is also a membership change. Old writers are fenced/drained, pending
+cohorts settled, and stale reads excluded before such a change.
+Repair access to an excluded target does not promote it to ordinary
+membership. Existing write phases complete on every active member.
+
+The feature is gated by negotiated client awareness. Unavailable
+entries carry anonymous stateids and no I/O authorization. Empty
+filehandles are allowed only for unavailable entries. Usable paths
+still require successful registration before grant.
 
 ## Compatibility and validation scope
 
@@ -75,7 +89,8 @@ claim implementation of these new semantics.
 
 Source comparison checks the unchanged existing declarations and
 constants, relocation of the six control types, unchanged non-control
-dispatch arms, and sole ownership of operations 89-91. Existing consumer constants are unchanged. The control extension compiles
+dispatch arms, and sole ownership of operations 89-91. The only new
+consumer constant is UNAVAILABLE. The control extension compiles
 against RFC 7863; the four-draft allocation ledger checks layout,
 control, proxy, and delta namespaces, including EXCHANGE_ID flags.
 These checks are not an implementation or interoperability test.

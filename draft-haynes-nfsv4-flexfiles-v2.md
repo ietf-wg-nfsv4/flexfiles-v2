@@ -1383,16 +1383,20 @@ shared across the client's identities.
 ###  Flow at LAYOUTGET {#sec-tight-coupling-layoutget}
 
 The metadata server independently authorizes the request's identity
-and mode, allocates trusted data stateids, and registers every
-returned trusted entry before returning the layout. It waits for
-successful acknowledgments within its response budget. Returned
-stripes retain their full configured shard membership.
+and mode, allocates its trusted data stateids, and registers every
+usable trusted entry before returning the layout. Registrations carry
+that identity, iomode, client tag, and a valid lease-derived expiry.
+The metadata server waits for successful acknowledgments within its
+response budget. No returned usable path depends on pending control
+work.
 
-A registration failure can exclude a complete mirror only under
-{{sec-write-membership}}. A failed registration cannot be represented
-by shortening or reindexing a stripe's member array. Every returned
-path requires successful registration; no usable path depends on
-pending control work.
+If registration fails, the metadata server can omit a complete mirror
+or return an erasure-coded stripe with unavailable positions marked
+under {{sec-unavailable-shards}}. It preserves all shard indices and
+encoding parameters. Every returned stripe MUST meet that section's
+read coverage or common active-write-set requirement. The unavailable
+positions are not exposed for client data I/O under the control
+specification's registration-before-grant rule.
 
 If no permitted layout remains, the metadata server MUST return
 NFS4ERR_LAYOUTTRYLATER. It withdraws unused registrations under the
@@ -1634,7 +1638,8 @@ with the specified minor version.
 
 Three additional constraints narrow the valid set of
 (ffv2dv_version, ffv2dv_minorversion, ffv2dv_coupling) tuples
-in specific cases:
+for usable entries. Unavailable positions follow
+{{sec-unavailable-shards}}:
 
 -  When a mirror's encoding type uses CHUNK operations (that
    is, any FFV2_ENCODING_* value other than
@@ -2084,8 +2089,9 @@ ffv2ds_stateid was paired with an ffv2ds_fh_vers array, forcing every
 fh_vers on a data server to share one stateid.  In
 {{fig-ffv2_file_info4}} each fh_vers has its own stateid alongside it.
 
-The stateid value ffv2fi_stateid carries depends on the coupling
-mode advertised for the corresponding
+For an unavailable entry, {{sec-unavailable-shards}} requires an
+anonymous stateid. For a usable entry, the stateid value depends on
+the coupling mode advertised for the corresponding
 (ffv2dv_version, ffv2dv_minorversion, ffv2dv_coupling) tuple
 (see {{sec-ff_device_addr4}}):
 
@@ -2125,6 +2131,7 @@ operations.
    /// const FFV2_DS_FLAGS_PARITY        = 0x00000004;
    /// const FFV2_DS_FLAGS_REPAIR        = 0x00000008;
    /// const FFV2_DS_FLAGS_PROXY         = 0x00000010;
+   /// const FFV2_DS_FLAGS_UNAVAILABLE   = 0x00000020;
    /// typedef uint32_t            ffv2_ds_flags4;
 ~~~
 {: #fig-ffv2_ds_flags4 title="The ffv2_ds_flags4" }
@@ -2241,6 +2248,36 @@ proxy server protocol itself is specified in the proxy server
 draft; this document defines only the layout flag (this bit)
 that lets the metadata server mark a data-server entry as
 proxy-mediated.
+
+### Unavailable Shard Positions {#sec-unavailable-shards}
+
+FFV2_DS_FLAGS_UNAVAILABLE marks a shard position that the client
+cannot use in this layout view. It takes precedence over ACTIVE,
+PARITY, REPAIR, and PROXY for I/O selection. The client MUST NOT
+send data I/O to it, query it for chunk state, or count it as a
+successful participant. Its position and encoding role remain fixed.
+The flag is selected only for clients that negotiated the trusted
+stateid feature in {{sec-tight-coupling-probe}}; a metadata server
+MUST NOT return it to other clients.
+
+An erasure-coded stripe retains all k+m entries, including unavailable
+positions, and its original encoding parameters. The metadata server
+MUST return at least k usable positions per stripe that also satisfy
+the encoding's reconstruction criterion. The client reconstructs reads from available positions and retains their original
+shard indices. It MUST NOT compact the array or change the coding
+matrix because a position is unavailable. PASSTHROUGH and REPLICATED
+mirrors require their complete stripe coverage; an unusable such
+mirror is omitted rather than shortened.
+
+An unavailable entry's file-info stateids MUST be anonymous. A
+filehandle not yet obtained can be empty only in such an entry.
+These fields authorize no access. Other structural constraints,
+including file-info/version-array alignment, remain applicable.
+Device eligibility requirements apply to usable positions; unavailable
+positions are not advertised as data access endpoints. Clients need
+not resolve their device information before using available positions.
+A later LAYOUTGET can make a position usable only after its data and
+authorization satisfy the grant rules.
 
 ### Shared Write Membership {#sec-write-membership}
 
@@ -14196,8 +14233,8 @@ code snippets belong in their respective areas of that XDR.
 
 This section records prototype work predating the trusted control
 migration from commit a3dbc868a867. It does not establish support
-for the new feature negotiation or independent per-identity grant
-semantics. No interoperability claim
+for the new feature negotiation, unavailable-position flag, or
+independent per-identity grant semantics. No interoperability claim
 for those changes is made here.
 
 This appendix records the implementation status of this

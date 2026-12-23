@@ -97,7 +97,7 @@ them; follow the sibling attribute's shape.
 | flag family | values | declared in |
 |---|---|---|
 | `FFV2_FLAGS_*` (layout) | `NO_IO_THRU_MDS`, `NO_LAYOUTCOMMIT`, `NO_READ_IO`, `ONLY_ONE_WRITER`, … | base |
-| `FFV2_DS_FLAGS_*` | `ACTIVE`, `PARITY`, `PROXY`, `REPAIR`, … | base |
+| `FFV2_DS_FLAGS_*` | `ACTIVE`, `PARITY`, `PROXY`, `REPAIR`, `UNAVAILABLE` (0x20), … | base |
 | `EXCHGID4_FLAG_USE_TRUST_STATEID` | `0x00080000` | trust |
 | `EXCHGID4_FLAG_USE_ERASURE_DS` | `0x00100000` | base |
 | `EXCHGID4_FLAG_USE_PROXY_SERVER` | `0x00200000` | proxy |
