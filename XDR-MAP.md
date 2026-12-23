@@ -1,20 +1,31 @@
 # XDR allocation map
 
 Which document declares what, across the flexible file v2 layout draft
-family. The three drafts share one NFSv4.2 operation-number space, one
-`nfsstat4` space, and one XDR type namespace, but live in three
+family. The four drafts share one NFSv4.2 operation-number space, one
+`nfsstat4` space, and one XDR type namespace, but live in four
 repositories that can be edited independently. This file is where the
 family checks itself for collisions before publication.
 
 | short name | draft |
 |---|---|
 | base | `draft-haynes-nfsv4-flexfiles-v2` |
+| trust | `draft-haynes-nfsv4-trusted-stateids` |
 | proxy | `draft-haynes-nfsv4-flexfiles-v2-proxy-server` |
 | delta | `draft-haynes-nfsv4-flexfiles-v2-delta-writes` |
 
 Regenerate the tables with [`tools/xdr-map.py`](tools/xdr-map.py); it
-reads the XDR blocks out of all three drafts and reports collisions.
-Run it before publishing any of them.
+reads the XDR blocks out of all four drafts and reports collisions.
+Run it before publishing any of them. The base source defaults to
+this checkout. Select a control-protocol worktree when needed:
+
+```sh
+python3 tools/xdr-map.py --trusted-stateids \
+  ../trusted-stateids-fixes-12/draft-haynes-nfsv4-trusted-stateids.md
+```
+
+The control draft owns the three operations and their six argument /
+result types. Consumers import its enum and dispatch amendments.
+Missing required sources fail the check.
 
 ---
 
@@ -25,7 +36,7 @@ Contiguous, 78 through 100, no gaps.
 | value | operation | declared in |
 |------:|-----------|-------------|
 | 78-88 | `OP_CHUNK_COMMIT`, `OP_CHUNK_ERROR`, `OP_CHUNK_FINALIZE`, `OP_CHUNK_HEADER_READ`, `OP_CHUNK_LOCK`, `OP_CHUNK_READ`, `OP_CHUNK_REPAIRED`, `OP_CHUNK_ROLLBACK`, `OP_CHUNK_UNLOCK`, `OP_CHUNK_WRITE`, `OP_CHUNK_WRITE_REPAIR` | base |
-| 89-91 | `OP_TRUST_STATEID`, `OP_REVOKE_STATEID`, `OP_BULK_REVOKE_STATEID` | base |
+| 89-91 | `OP_TRUST_STATEID`, `OP_REVOKE_STATEID`, `OP_BULK_REVOKE_STATEID` | trust |
 | 92-95 | `OP_CHUNK_ESCROW_INSTALL`, `OP_CHUNK_ESCROW_RELEASE`, `OP_CHUNK_ESCROW_ENUMERATE`, `OP_CHUNK_ESCROW_TAKEOVER` | base |
 | 96-99 | `OP_PROXY_REGISTRATION`, `OP_PROXY_PROGRESS`, `OP_PROXY_DONE`, `OP_PROXY_CANCEL` | proxy |
 | 100 | `OP_CHUNK_XOR_DELTA` | delta |
@@ -60,8 +71,9 @@ A separate space; do not confuse it with the above.
 | 10108-10109 | *(reserved — see note)* | — |
 | 10110 | `NFS4ERR_DELTA_INCOMPLETE` | delta |
 | 10111 | `NFS4ERR_DELTA_LOG_FULL` | delta |
+| 10112 | `NFS4ERR_TRUST_REQUIRED` | trust |
 
-**Next free error code: 10112.**
+**Next free error code: 10113.**
 
 The 10108-10109 gap is deliberate: delta chose 10110 to sit clear of
 base's cluster, leaving room for further CHUNK error codes. A new base
@@ -86,15 +98,17 @@ them; follow the sibling attribute's shape.
 |---|---|---|
 | `FFV2_FLAGS_*` (layout) | `NO_IO_THRU_MDS`, `NO_LAYOUTCOMMIT`, `NO_READ_IO`, `ONLY_ONE_WRITER`, … | base |
 | `FFV2_DS_FLAGS_*` | `ACTIVE`, `PARITY`, `PROXY`, `REPAIR`, … | base |
+| `EXCHGID4_FLAG_USE_TRUST_STATEID` | `0x00080000` | trust |
 | `EXCHGID4_FLAG_USE_ERASURE_DS` | `0x00100000` | base |
 | `EXCHGID4_FLAG_USE_PROXY_SERVER` | `0x00200000` | proxy |
 
 `FFV2_DS_FLAGS_PROXY` is declared in base but is only meaningful to
 proxy — a deliberate split, since the layout XDR belongs to base.
 
-Both `EXCHGID4_FLAG_*` bits are IANA-assigned, not assigned by
-publication: each draft requests its bit in its own IANA
-Considerations, and IANA may place them elsewhere.
+The EXCHANGE_ID bits share one namespace and require coordinated
+review before publication. The control specification defines its
+feature bit under RFC 8178. A base-RFC-only compilation does not
+check allocations in all later extensions or companion drafts.
 
 ## Registries
 
@@ -111,7 +125,8 @@ declaring the same name is a hard conflict, not a merge.
 
 | document | type/typedef names |
 |---|---:|
-| base | 84 |
+| base | 80 |
+| trust | 6 |
 | proxy | 14 |
 | delta | 4 |
 
@@ -132,7 +147,7 @@ share no space with `nfs_opnum4`.
    value another document has allocated, even if that document is
    unpublished.
 2. **Update this file in the same change** that allocates a value.
-3. **Run the generator before publishing** any of the three drafts.
+3. **Run the generator before publishing** any of the four drafts.
 4. A document MAY extend a registry another document established; say
    which document established it, and record the extension here.
 5. Prose in a draft SHOULD NOT restate another document's allocations.

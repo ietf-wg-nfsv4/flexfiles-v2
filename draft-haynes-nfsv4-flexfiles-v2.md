@@ -29,6 +29,14 @@ author:
     email: loghyr@gmail.com
 
 normative:
+  I-D.haynes-nfsv4-trusted-stateids:
+    title: pNFS Trusted Stateid Control Protocol
+    author:
+      - ins: T. Haynes
+        name: Thomas Haynes
+    seriesinfo:
+      Internet-Draft: draft-haynes-nfsv4-trusted-stateids-00
+    date: 2026-12-23
   I-D.haynes-nfsv4-flexfiles-v2-delta-writes:
   RFC4121:
   RFC4506:
@@ -71,11 +79,9 @@ informative:
   RFC1813:
   RFC1950:
   RFC2083:
-  RFC2743:
   RFC3720:
   RFC4519:
   RFC4960:
-  RFC5905:
   RFC7942:
   FIPS-180-4:
     title: Secure Hash Standard (SHS)
@@ -183,11 +189,8 @@ servers that are accessed using the NFS protocols: NFSv3 {{RFC1813}},
 NFSv4.0 {{RFC7530}}, NFSv4.1 {{RFC8881}}, and NFSv4.2 {{RFC7862}}.
 
 A metadata server that supports the Flexible File Version 2 Layout
-Type MUST be an NFSv4.2 server.  The new operations defined by this
-document for the metadata server (the TRUST_STATEID family on the
-metadata server / storage device control session, and the
-CB_CHUNK_REPAIR back-channel callback to clients) are NFSv4.2
-operations and have no representation in NFSv4.1 or earlier minor
+Type MUST be an NFSv4.2 server.  The imported trusted stateid control protocol and this document's
+CB_CHUNK_REPAIR callback use NFSv4.2 operations and have no representation in NFSv4.1 or earlier minor
 versions.  Storage devices can speak NFSv3, NFSv4.1, or NFSv4.2, but
 some encoding types and coupling configurations narrow that choice;
 see {{sec-ff_device_addr4}} for the exact rules.
@@ -200,10 +203,10 @@ control protocol in a Standards Track document.  The requirements for
 a control protocol are specified in {{RFC8881}} and clarified in
 {{RFC8434}}.
 
-This document defines a control protocol based on NFS: the
-TRUST_STATEID family ({{sec-tight-coupling-control}}), which
-passes the layout stateid from the metadata server to the storage
-device so that the storage device can validate client I/O itself.
+This document binds the NFS control protocol in
+{{I-D.haynes-nfsv4-trusted-stateids}} to the layout
+({{sec-tight-coupling-control}}). It registers independent data
+authorization stateids so that storage devices can validate I/O.
 It also retains the control protocol of the flexible file v1
 layout, in which no stateid is passed.  There the storage
 devices are configured such that the metadata server has full
@@ -676,6 +679,14 @@ a layout type and file (see {{Section 12.5.2 of RFC8881}}).  Further,
 {{Section 12.5.3 of RFC8881}} describes differences in handling between
 layout stateids and other stateid types.
 
+data authorization stateid:
+
+:  the stateid carried in ffv2fi_stateid for data operations on its
+paired filehandle. Trusted coupling uses an independently registered
+stateid from {{I-D.haynes-nfsv4-trusted-stateids}}. Another backend
+protocol supplies its own data stateid. For trusted coupling, the
+value is distinct from the common layout stateid.
+
 layout type:
 
 :  a specification of both the storage protocol used to access the data
@@ -794,21 +805,17 @@ decision for a client.  It may be either a proprietary protocol
 adapted specifically to a particular metadata server or a protocol
 based on a Standards Track document, and it may be carried in
 operations of the storage protocol or out of band.  The specific
-tight coupling variant defined by this document, in which the
-control protocol is the TRUST_STATEID family carried in NFSv4.2
-operations, is referred to as trusted stateid tight coupling (see
+tight coupling binding defined by this document uses the
+TRUST_STATEID family in {{I-D.haynes-nfsv4-trusted-stateids}} and is
+referred to as trusted stateid tight coupling (see
 {{sec-tight-coupling-control}}).
 
 trusted stateid tight coupling:
 
-:  the specific tight coupling control protocol defined in this
-document, consisting of the operations TRUST_STATEID, REVOKE_STATEID,
-and BULK_REVOKE_STATEID.  Within the scope of this document,
-unqualified references to "tight coupling" or "tightly coupled" refer
-to trusted stateid tight coupling unless the context explicitly
-discusses the general concept.  Other tight coupling control
-protocols (proprietary or future Standards Track) may exist but
-are not covered by this specification.
+:  the binding in {{sec-tight-coupling-control}} to the protocol in
+{{I-D.haynes-nfsv4-trusted-stateids}}. Tight coupling also includes
+other backend protocols; it does not by itself imply a TRUST_STATEID
+registration or a trust table.
 
 uid:
 
@@ -1263,765 +1270,275 @@ been revoked.
 
 ###  Tightly Coupled Locking Model
 
-When locking-related operations are requested, they are primarily dealt
-with by the metadata server, which generates the appropriate stateids.
-These stateids MUST be made known to the storage device using control
-protocol facilities.  This document defines one such control protocol
--- the TRUST_STATEID, REVOKE_STATEID, and BULK_REVOKE_STATEID
-operations in {{sec-tight-coupling-control}} -- for deployments in
-which the storage devices are NFSv4.2 servers willing to implement
-the new operations.  A storage device with its own established
-back-end control protocol that provides the equivalent functional
-capabilities is conformant under this specification without
-implementing the TRUST_STATEID family; see
-{{sec-tight-coupling-control}} for the conformance framing.
+Tight coupling uses a control protocol between the metadata server
+and storage devices. The general open, share, lock, and delegation
+responsibilities in {{Section 2.3.2 of RFC8435}} remain applicable.
+This document binds the control protocol in
+{{I-D.haynes-nfsv4-trusted-stateids}} to the flexible file v2 layout
+in {{sec-tight-coupling-control}}. A deployment can instead use an
+established backend protocol under FFV2_COUPLING_TIGHTLY_COUPLED.
 
-When using the TRUST_STATEID control protocol defined in
-{{sec-tight-coupling-control}}, the metadata server and a storage
-device establish that they can use it via a two-part handshake,
-both parts of which MUST succeed before the metadata server may
-issue TRUST_STATEID against that storage device for production
-traffic:
+The trusted stateid protocol registers data authorization, not
+openowner, lockowner, byte-range, or delegation associations.
+Deployments requiring those associations at storage devices MUST
+provide them through an additional backend protocol. The metadata
+server retains OPEN/share coordination and delegation recall duties.
+Under {{Section 12.5.1 of RFC8881}}, it MUST NOT grant layouts
+concurrently with mandatory byte-range locks unless the storage
+protocol enforces those locks. It recalls and fences conflicting
+layouts before granting a mandatory lock that cannot be enforced.
 
-Capability probe:
-:  At control-session setup the metadata
-   server sends a TRUST_STATEID against the anonymous stateid
-   (see {{sec-tight-coupling-probe}}).  A storage device that
-   supports tight coupling MUST reject the probe with
-   NFS4ERR_INVAL; a storage device that does not support tight
-   coupling returns NFS4ERR_NOTSUPP, which leaves it loosely
-   coupled with the consequences
-   {{sec-tight-coupling-probe}} gives.  The metadata server records
-   result per storage device by setting the
-   FFV2_COUPLING_TRUSTED_STATEID bit in ffv2dv_coupling on
-   success (leaving the bit clear on NFS4ERR_NOTSUPP).
+Chunk locks in {{sec-CHUNK_LOCK}} are separate from NFSv4 byte-range
+locks. Their continuity through withdrawal is specified in
+{{sec-tight-coupling-revocation}}.
 
-Control-session gating:
-:  The metadata server presents
-   EXCHGID4_FLAG_USE_PNFS_MDS at EXCHANGE_ID when it opens the
-   control session to the storage device
-   (see {{sec-tight-coupling-control-session}}).  The storage
-   device MUST reject any incoming TRUST_STATEID,
-   REVOKE_STATEID, or BULK_REVOKE_STATEID that does not arrive
-   on such a session with NFS4ERR_PERM.  This check
-   distinguishes the metadata server from an ordinary pNFS
-   client, which connects with EXCHGID4_FLAG_USE_PNFS_DS or
-   EXCHGID4_FLAG_USE_NON_PNFS and so does not reach these
-   operations.  The flag is self-declared, so the check does
-   not authenticate the metadata server; the control
-   session's authentication does
-   ({{sec-tight-coupling-control-session}}).
+##  Trusted Stateid Control Binding {#sec-tight-coupling-control}
 
-Given this basic structure, locking-related operations are handled
-as follows:
+{{I-D.haynes-nfsv4-trusted-stateids}} defines TRUST_STATEID (89),
+REVOKE_STATEID (90), BULK_REVOKE_STATEID (91), their XDR and errors,
+issuer authentication, lifetime, ordering, and recovery rules.
+This document defines their flexible file v2 binding. It does not
+redefine those operations. The control specification has no
+normative dependency on this layout.
 
--  OPENs are dealt with primarily on the metadata server.  Stateids
-   are selected by the metadata server and associated with the client
-   ID describing the client's connection to the metadata server.
-   The metadata server needs to interact with the storage device to
-   locate the file to be opened and to make the storage device aware of
-   the association between the metadata-server-chosen stateid and the
-   client and openowner that it represents.  OPEN_DOWNGRADE and CLOSE
-   are executed initially on the metadata server, but the state change
-   MUST be propagated to the storage device.
-
--  Advisory byte range locks can be implemented locally on the
-   metadata server.  As in the case of OPENs, the stateids associated
-   with byte range locks are assigned by the metadata server and are
-   available for use on the metadata server.  Because I/O operations
-   are allowed to present lock stateids, the metadata server needs the
-   ability to make the storage device aware of the association between
-   the metadata-server-chosen stateid and the corresponding open stateid
-   it is associated with.
-
--  Mandatory byte range locks can be supported when both the metadata
-   server and the storage devices have the appropriate support.  As in
-   the case of advisory byte range locks, these are assigned by the
-   metadata server and are available for use on the metadata server.
-   To enable mandatory lock enforcement on the storage device, the
-   metadata server needs the ability to make the storage device aware
-   of the association between the metadata-server-chosen stateid and
-   the client, openowner, and lock (i.e., lockowner, byte range, and
-   lock-type) that it represents.  Because I/O operations are allowed
-   to present lock stateids, this information needs to be propagated to
-   all storage devices to which I/O might be directed rather than only
-   to storage device that contain the locked region.
-
--  Delegations are assigned by the metadata server that initiates
-   recalls when conflicting OPENs are processed.  Because I/O operations
-   are allowed to present delegation stateids, the metadata server
-   requires the ability:
-
-   1.  to make the storage device aware of the association between
-       the metadata-server-chosen stateid and the filehandle and
-       delegation type it represents
-
-   2.  to break such an association.
-
--  TEST_STATEID is processed locally on the metadata server, without
-   storage device involvement.
-
--  FREE_STATEID is processed on the metadata server, but the metadata
-   server requires the ability to propagate the request to the
-   corresponding storage devices.
-
-Scope of this document.  The wire-level control-protocol
-operations this document defines -- TRUST_STATEID,
-REVOKE_STATEID, and BULK_REVOKE_STATEID
-({{sec-tight-coupling-control}}) -- carry only the association
-between a layout stateid, the NFSv4 clientid4 of the client
-whose layout is authorized, the ffv2m_client_id the metadata
-server assigned to that client, and (for TRUST_STATEID) the
-iomode, expiry, and principal.  They do NOT carry openowner,
-lockowner, byte range, lock-type, the identity of an
-associated open stateid, or delegation-type.
-
-The bullets above (OPEN state, advisory byte range lock state,
-mandatory byte range lock state, and delegation state)
-enumerate the associations the storage device would need in
-order to enforce POSIX-conformant OPEN, byte range locking,
-and delegation semantics against per-client identity rather
-than against the loose coupling synthetic uid/gid.  These are
-inherited from the general tight coupling locking model in
-{{Section 2.3 of RFC8435}}.  Trusted-stateid tight coupling as
-defined by this document satisfies these associations only
-for the layout stateid; a deployment that requires mandatory
-byte range locking, delegation recall, or the finer-grained
-open/lock stateid associations MUST use a back-end control
-protocol between the metadata server and the storage device
-that carries this state.  Such a back-end control protocol is
-out of scope for this document.
-
-A deployment that does not need those finer-grained
-associations -- for example, a flexible file v2 layout
-deployment whose per-file access-control decisions live entirely
-on the metadata server
-and whose storage devices see only chunk-level CAS on layout
-stateids -- is conformant with the trusted stateid tight coupling
-model using only the TRUST_STATEID family.  That
-scope covers the layout stateid and, transitively via
-ffv2m_client_id, the writer identity carried on CHUNK
-operations.
-
-Because the client will possess and use stateids valid on the storage
-device, there will be a client lease on the storage device, and the
-possibility of lease expiration does exist.  The best approach for the
-storage device is to retain these locks as a courtesy.  However, if it
-does not do so, control protocol facilities need to provide the means
-to synchronize lock state between the metadata server and storage device.
-
-Clients will also have leases on the metadata server that are subject
-to expiration.  In dealing with lease expiration, the metadata server
-would be expected to use control protocol facilities enabling it to
-invalidate revoked stateids on the storage device.  In the event the
-client is not responsive, the metadata server may need to use fencing
-to prevent revoked stateids from being acted upon by the storage device.
-
-##  Tight Coupling Control Protocol {#sec-tight-coupling-control}
-
-When an NFSv4.2 storage device participates in a tightly coupled
-deployment, the metadata server and the storage devices need a
-control protocol that:
-
-1.  registers the layout stateid with each storage device so the
-    storage device can validate client I/O independently; and
-
-2.  revokes trust promptly when the metadata server withdraws the
-    client's authorization -- for example, on CB_LAYOUTRECALL
-    timeout, lease expiry, or layout return after error.
-
-This specification defines one such control protocol, designated
-trusted stateid tight coupling, as three new NFSv4.2 operations:
-TRUST_STATEID, REVOKE_STATEID, and BULK_REVOKE_STATEID.  These operations are sent by the
-metadata server to each storage device over a dedicated control
-session (see {{sec-tight-coupling-control-session}}) and MUST NOT
-be sent by pNFS clients.
-
-Other tight coupling control protocols may exist or be defined
-elsewhere.  Existing pNFS server implementations with established
-back-end control protocols -- for example, dCache {{DCACHE}},
-which has its own control protocol between its metadata
-service and its data servers -- satisfy the tightly coupled
-locking model
-({{sec-state-locking}}) through their own mechanisms and are
-conformant under this specification provided they meet the
-functional capabilities described there.  Such implementations
-need not adopt the TRUST_STATEID family, and their interoperability
-with the TRUST_STATEID family is outside the scope of this
-document.
-
-A storage device that does not implement TRUST_STATEID is treated
-as not supporting trusted stateid tight coupling specifically; the
-capability probe in {{sec-tight-coupling-probe}} detects this and
-states what the metadata server may then do with that storage
-device, with {{sec-tight-coupling-compat}} covering a mixed
-deployment.  If the storage device's own control protocol is in
-use, that protocol governs instead.  Within the
-remainder of {{sec-tight-coupling-control}} and its subsections,
-unqualified references to "tight coupling" or "tightly coupled"
-refer to the trusted stateid variant defined here.
-
-The receiver of these operations is any server the metadata
-server delegates client-I/O admission to.  In this document that
-is the storage device (data server).  The same mechanism applies to
-a proxy server -- a proxy server may or may not additionally act
-as a data server, but in either role it needs the metadata server
-to register a layout stateid before it can admit client I/O.
-Where this section says "storage device," read it as "storage
-device, or proxy server"; the flag check and the three operations
-are identical for both roles.
+FFV2_COUPLING_TRUSTED_STATEID selects this binding for the
+corresponding device-version entry. When both tight coupling bits
+are set, this binding governs that entry; an additional backend
+protocol cannot bypass its admission or revocation rules. A metadata
+server selects a different backend-only model by advertising an
+entry without FFV2_COUPLING_TRUSTED_STATEID.
 
 ###  Capability Discovery {#sec-tight-coupling-probe}
 
-A storage device indicates support for trusted stateid tight
-coupling implicitly, by processing TRUST_STATEID rather than
-returning NFS4ERR_NOTSUPP.  (A storage device that supports a
-non-TRUST_STATEID form of tight coupling but not the
-trusted stateid variant defined here will return NFS4ERR_NOTSUPP
-on this probe; from this specification's perspective it is
-treated the same as a storage device that does not support tight
-coupling at all.)  The metadata server probes each storage device
-during control-session setup:
+The metadata server MUST negotiate EXCHGID4_FLAG_USE_TRUST_STATEID
+and perform the exact capability probe defined by
+{{I-D.haynes-nfsv4-trusted-stateids}} before advertising the trusted
+coupling bit. An older implementation's INVAL probe response alone
+is insufficient. Failed discovery does not authorize an automatic
+fallback to synthetic credentials. A different model requires an
+explicit deployment policy and an appropriate layout entry.
 
-~~~
-SEQUENCE + PUTROOTFH + TRUST_STATEID(
-    tsa_layout_stateid = ANONYMOUS_STATEID,
-    tsa_pnfs_clientid  = 0,
-    tsa_client_id      = 0,
-    tsa_iomode         = LAYOUTIOMODE4_READ,
-    tsa_expire         = 0,
-    tsa_principal      = "")
-~~~
-{: #fig-trust-stateid-probe title="TRUST_STATEID capability probe"}
-
-The anonymous stateid is used deliberately: a correctly implemented
-storage device MUST reject it (see {{sec-TRUST_STATEID}}), so the
-probe cannot accidentally register garbage in the trust table.  The
-metadata server interprets the probe response as follows:
-
-NFS4ERR_NOTSUPP:
-:  trusted stateid tight coupling is not supported on this
-   storage device.  The metadata server leaves the
-   FFV2_COUPLING_TRUSTED_STATEID bit clear in ffv2dv_coupling
-   for this storage device.  If ffv2dv_coupling has no other
-   tight coupling bits set for this storage device, that
-   storage device is loosely coupled, and what the metadata
-   server may do with it depends on the encoding.  For a
-   PASSTHROUGH mirror it falls back to the synthetic-uid
-   model (anonymous stateid plus fencing).  For any other
-   encoding there is no fallback: {{sec-ff_device_addr4}}
-   forbids placing such a mirror on a loosely coupled
-   storage device, so the metadata server MUST NOT include
-   that storage device in one.  A deployment that intended a
-   chunked encoding there has a storage device that cannot
-   serve it; the metadata server does not change the
-   encoding to compensate.
-
-NFS4ERR_INVAL:
-:  trusted stateid tight coupling is supported.  The anonymous
-   stateid was correctly rejected.  The metadata server sets the
-   FFV2_COUPLING_TRUSTED_STATEID bit in ffv2dv_coupling for this
-   storage device.
-
-NFS4_OK:
-:  the storage device accepted an anonymous stateid into
-   its trust table.  This is a storage device bug.  The metadata
-   server MAY treat the capability as confirmed to avoid
-   downgrading to loose coupling, but it MUST immediately issue
-   REVOKE_STATEID to remove the bogus entry.
-
-The capability is recorded per storage device, not per file.
-Partial support across a mirror set is permitted: each
-ffv2_device_versions4 entry returned by GETDEVICEINFO carries
-its own ffv2dv_coupling value, set independently.
+The pNFS client MUST negotiate the feature on NFSv4.2 sessions with
+the metadata server and each trusted data server before using this
+binding. Requesting LAYOUT4_FLEX_FILES_V2 with that metadata server
+clientid asserts support for this binding. The metadata server MUST
+NOT issue a trusted entry to a clientid lacking that negotiation.
+Entries using another coupling model retain that model's rules.
 
 ###  Control Session {#sec-tight-coupling-control-session}
 
-The metadata server establishes an NFSv4.2 session to each
-tight coupling capable storage device at startup.  On this session
-the metadata server acts as the storage device's client and
-presents EXCHGID4_FLAG_USE_PNFS_MDS in its EXCHANGE_ID args.
+The control session follows the issuer authentication, authorization,
+feature negotiation, and server-role requirements in
+{{I-D.haynes-nfsv4-trusted-stateids}}. The requested
+EXCHGID4_FLAG_USE_PNFS_MDS bit does not authenticate the issuer.
+A separate client data session does not acquire control authority.
 
-That is a repurposing of the flag, and implementers should
-understand it as one.  {{Section 13.1 of RFC8881}} determines a
-server's pNFS role from the eir_flags it returns, not from what
-the client asks for, and treats the argument flags as role
-requests; read literally, EXCHGID4_FLAG_USE_PNFS_MDS in the args
-asks the peer to act as this client's metadata server, which is
-not what a metadata server wants from a storage device.  The flag
-is used here precisely because it carries no other meaning on this
-path.  {{Section 13.1 of RFC8881}} does name a flag for a client
-connecting to a data server, EXCHGID4_FLAG_USE_PNFS_DS, but a pNFS
-client presents that one too, so it cannot separate a metadata
-server from a client.  EXCHGID4_FLAG_USE_PNFS_MDS is the one role
-request a client has no reason to make of a storage device, and
-that is what leaves it free to mark the control session.
+The same authenticated metadata server connection can carry escrow
+operations defined here. Their own authority and epoch checks apply;
+escrow operations do not require a trusted client data grant.
+A backend-only deployment retains its established control protocol.
 
-Presenting it does not conflict with {{RFC8881}}.
-{{Section 13.1 of RFC8881}} permits a client to request zero or
-more of the three role flags even where the combination requested
-is contradictory, and constrains only the combinations a server
-may return in its eir_flags.  A storage device that also serves a
-metadata server role, and that selects among its roles from the
-requested ones, should account for this document's use of the flag
-when composing its eir_flags.
+###  Stateids, Identities, and Grant Scope {#sec-v2-trusted-stateids}
 
-The storage device MUST verify that any incoming TRUST_STATEID,
-REVOKE_STATEID, or BULK_REVOKE_STATEID compound arrives on a
-session whose owning client presented EXCHGID4_FLAG_USE_PNFS_MDS
-in its EXCHANGE_ID args.  Requests that arrive on any other
-session MUST be rejected with NFS4ERR_PERM.  This is the sole
-access control on these operations; a pNFS client connecting to
-the storage device does not present EXCHGID4_FLAG_USE_PNFS_MDS
-and therefore cannot invoke them.
+The metadata server MUST allocate independent trusted data stateids
+for independently authorized identities and distribute them through
+ffv2fi_stateid. Their other values MUST differ from the common
+layout stateid and from other identities' live grants. The trusted
+seqid is zero. The client uses the common layout stateid for layout
+management and each file-info pair's stateid for data access.
 
-The EXCHGID4_FLAG_USE_PNFS_MDS check replaces any path- or
-filehandle-level gating.  TRUST_STATEID operates on a filehandle
-that may be any file on the storage device, and the metadata
-server is the sole authority that can legitimately speak this
-protocol.
+The identity acquisition, immutable principal, and credential-use
+rules of the control specification apply. The client MUST obtain
+LAYOUTGET authorization under the identity performing data I/O.
+Concurrent identities share common layout control state while holding
+independent trusted grants. Overlapping identity-specific bodies MUST
+preserve physical mapping, encoding, and stripe geometry; their
+separate tokens are authorization variants. Layout sequencing and
+recalls remain common to the owning client, file, and layout type.
 
-Because the EXCHGID4_FLAG_USE_PNFS_MDS check relies on the
-owning client's self-declaration at EXCHANGE_ID time, the
-storage device cannot by itself distinguish a legitimate
-metadata server from any other host that sets the flag.  The
-wire protocol provides no primitive that binds a request to a
-particular pNFS role; the flag is a hint whose operational
-meaning is only as strong as the deployment's authentication
-or isolation choice.
+Each registration authorizes the entire physical data file named by
+its issuer-scoped filehandle in one iomode. It carries no byte-range
+authorization. The metadata server MUST retain the grant's identity,
+mode, physical file and device, logical coverage, trusted token, and
+common layout association. Partial logical layouts do not narrow
+that physical authorization. The metadata server MUST withdraw and
+drain affected whole-file grants before relying on a partial return
+for conflicting access, recalling surviving references as necessary.
+A physical filehandle MUST NOT expose another logical file's data
+under that grant without an additional specified authorization rule.
 
-The deployment requirement is that only entities the
-deployment considers legitimate metadata servers can (a)
-establish a control session with EXCHGID4_FLAG_USE_PNFS_MDS
-against the storage device and (b) invoke TRUST_STATEID,
-REVOKE_STATEID, or BULK_REVOKE_STATEID on it.  Because the
-flag is self-declared, the deployment is what makes that
-requirement hold; the wire protocol does not.
-
-The control session MUST be mutually authenticated and
-integrity protected, by one of:
-
-- RPCSEC_GSS ({{RFC7861}}) with a machine principal that the
-  storage device has been configured to accept as a metadata
-  server, with at least the integrity service
-  (RPCSEC_GSS_KRB5I).  The storage device validates the
-  principal against a local policy list before accepting the
-  flag.
-
-- RPC-over-TLS ({{RFC9289}}) with mutual authentication and a
-  client certificate that the storage device has been
-  configured to accept as a metadata server.  The storage
-  device validates the certificate against a local policy
-  list before accepting the flag.
-
-AUTH_SYS MUST NOT be used as the authentication flavor of the
-control session, and the control session MUST NOT run without
-integrity protection.  An on-path attacker on an unprotected
-control session can forge a TRUST_STATEID for a stateid and
-writer identity of its choosing, suppress a REVOKE_STATEID so
-that a revoked client keeps access, and force the fallback
-described in {{sec-security-trust-stateid}}.  None of these
-are detectable from the operations this document defines.
-
-Restricting which hosts can reach the control-session path is
-defense in depth rather than a substitute for the above.  It
-keeps an unauthorized host from opening a session; it does
-not protect a session once open, and a deployment that relies
-on it alone carries the forgery exposure just described.  Two
-such measures are common:
-
-- Network-path isolation: the control-session path runs on a
-  network segment (dedicated management VLAN, private link,
-  or similar) that pNFS clients cannot reach, so only
-  configured metadata servers can open a session at all.
-
-- Operating-system-level filesystem access control on the
-  storage device: the underlying export that backs the pNFS
-  data files is configured so that only the metadata server's
-  OS identity (typically root, or a dedicated privileged uid)
-  can access it.  A pNFS client that reaches the storage
-  device but presents any other uid receives permission
-  errors before it can invoke any operation, control-plane
-  or otherwise.
-
-A single host MAY legitimately act in multiple pNFS roles
-against the same storage device -- for example, an entity
-that is a metadata server for one export and a plain pNFS
-client for another.  The wire protocol does not distinguish
-these roles at the operation level; the deployment is
-responsible for arranging that the storage device can tell
-them apart, typically by using distinct credentials or
-distinct sessions for the two roles (each session presents
-EXCHGID4_FLAG_USE_PNFS_MDS according to the role the entity
-is acting in on that session).
-
-The security consequences of these choices -- what an
-unauthenticated attacker can invoke if none of the mechanisms
-above is deployed, and what an authenticated caller can still
-achieve by misrepresenting role -- are discussed in
-{{sec-security-trust-stateid}}.
+For CHUNK operations, tsa_client_id is the nonzero ffv2m_client_id
+assigned to the target client. All that client's concurrent identity
+grants use the same client tag while those grants remain live.
+The tag identifies the client, not a principal or a new permission.
+The metadata server MUST NOT reassign it until every grant using it
+is withdrawn and drained and its unsettled private generations and
+custody have been settled without ambiguous client ownership. Writer fields cwa_client_id and new guard
+cg_client_id values are checked against this registered tag.
+References to existing owners and prior CAS guards retain their
+original provenance; they are not new writer-identity assertions.
+Existing generation, cohort, and chunk-owner uniqueness rules remain
+shared across the client's identities.
 
 ###  Flow at LAYOUTGET {#sec-tight-coupling-layoutget}
 
-For each new or refreshed layout segment, the metadata server:
+The metadata server independently authorizes the request's identity
+and mode, allocates trusted data stateids, and registers every
+returned trusted entry before returning the layout. It waits for
+successful acknowledgments within its response budget. Returned
+stripes retain their full configured shard membership.
 
-1.  chooses the layout stateid (as it would without tight coupling);
+A registration failure can exclude a complete mirror only under
+{{sec-write-membership}}. A failed registration cannot be represented
+by shortening or reindexing a stripe's member array. Every returned
+path requires successful registration; no usable path depends on
+pending control work.
 
-2.  identifies the trusted stateid capable storage devices in
-    the mirror set (those for which ffv2dv_coupling has the
-    FFV2_COUPLING_TRUSTED_STATEID flag set);
+If no permitted layout remains, the metadata server MUST return
+NFS4ERR_LAYOUTTRYLATER. It withdraws unused registrations under the
+control protocol's ordering and drain rules. DELAY can be retried
+within the response budget; NOTSUPP or loss of negotiation makes a
+path ineligible. Neither failure automatically selects synthetic
+credentials or a different backend control model.
 
-3.  fans out TRUST_STATEID to each such storage device,
-    specifying the layout stateid, the layout iomode, a
-    tsa_expire derived from the metadata server's lease (see
-    {{sec-tight-coupling-lease}}), and the client's authenticated
-    identity in tsa_principal;
+###  Principal and Proxy Binding {#sec-tight-coupling-principal}
 
-4.  waits for all fan-outs to complete (or reach their per-storage-device timeout) before returning the layout.
+The control specification defines exact GSS display-name comparison
+and the AUTH_SYS trust model. A client MUST retain the authorizing
+identity for background I/O, retries, and repair. Another user's
+cached authorization or credentials cannot substitute for it.
 
-If every storage device in the mirror set rejects the TRUST_STATEID
-fan-out, the metadata server MUST NOT return the layout; instead it
-returns NFS4ERR_LAYOUTTRYLATER.  If some storage devices accept and
-others reject, the metadata server MAY return a layout covering
-only the accepting storage devices, provided the accepting subset
-still meets the minimum servable coverage for the file's
-encoding: at least one replica for FFV2_ENCODING_PASSTHROUGH or
-FFV2_ENCODING_REPLICATED, or at least k of the k + m storage
-devices for an erasure-coded encoding at (k, m) parameters.
-If it does not, the metadata server MUST NOT return a partial
-layout and instead returns NFS4ERR_LAYOUTTRYLATER as in the
-all-reject case.  A storage device that returns
-NFS4ERR_DELAY is retried until either success or the metadata
-server's LAYOUTGET-response budget is exhausted.  If a storage
-device returns NFS4ERR_NOTSUPP at this time (having accepted
-the probe earlier), the metadata server MUST clear the
-FFV2_COUPLING_TRUSTED_STATEID flag in ffv2dv_coupling for this
-storage device.  If no tight coupling flags remain set for
-this device, the metadata server falls back to the
-synthetic-uid model and re-issues the layout accordingly.
+A translating proxy MUST preserve the client's authenticated data
+principal or AUTH_SYS uid/group context on the backend leg. Each leg
+uses its own independently authorized filehandle, data stateid, and
+client tag. The backend grants belong to the proxy's pNFS clientid
+and retain the original user's authorizing identity. The proxy MUST
+NOT forward a first-leg token or client tag into the backend scope,
+or present its proxy-control stateid as a data stateid.
 
-###  Principal Binding and the Kerberos Gap {#sec-tight-coupling-principal}
+The metadata server MUST NOT register the proxy's service principal
+as a substitute for the user's principal. AUTH_SYS retains its empty
+principal binding and machine-trust limit. A proxy unable to preserve
+the required user credentials cannot perform that client's data I/O.
+The proxy extension's translated-path stateid plumbing uses these
+independent data grants, not the common layout stateid.
 
-The flexible file v1 layout has a known gap: a client authenticated
-to the metadata server with Kerberos has no way to present the same
-authenticated identity to the storage device, because flexible file
-v1 layouts carry only ffds_user / ffds_group (POSIX uid/gid for
-AUTH_SYS).  A strict Kerberos deployment on the flexible file v1
-layout must either allow AUTH_SYS from the metadata server's subnet
-or accept that the flexible file v1 layout's data path is not
-Kerberos-protected.
+A separately authorized repair actor obtains its own grant. Repair
+permission does not transfer another identity's trusted stateid.
+A metadata server acting as a CHUNK data client obtains its own
+independently authorized grant and client tag. Control authority alone
+does not supply that data grant. Backend management and escrow use
+their authenticated authority and operation-specific checks; reserved
+metadata server escrow identities do not become client writer tags.
 
-The tsa_principal field in TRUST_STATEID closes that gap.  When a
-client authenticates to the metadata server as a Kerberos
-principal (e.g., alice@REALM), the metadata server passes that
-principal name to each storage device in tsa_principal.  The
-storage device then enforces a two-part check on each CHUNK
-operation that presents the layout stateid:
+###  Data Admission and Recovery {#sec-tight-coupling-trust-gap}
 
-a.  the stateid is in the trust table and has not expired; and
+A trusted client CHUNK request on a data clientid that has not
+negotiated the feature MUST fail with NFS4ERR_BAD_STATEID. The data
+server MUST NOT return NFS4ERR_TRUST_REQUIRED on that session.
+Before any client CHUNK operation accesses data or changes chunk
+state, the data server MUST validate the issuer/filehandle context,
+negotiated data session, live grant, principal, client tag, and mode.
+READ grants permit CHUNK_READ, CHUNK_HEADER_READ, and CHUNK_ERROR;
+other client CHUNK operations require RW authorization. Chunk-file
+classification and operation restrictions in {{sec-ds-ops}} still
+apply. Registration itself neither creates a chunked file nor changes
+its format, and the control operations accept ordinary regular files
+as required by their defining specification.
 
-b.  the caller's authenticated identity (the RPCSEC_GSS display
-    name on the CHUNK compound) matches tsa_principal.
+This binding adds NFS4ERR_TRUST_REQUIRED to the top-level errors for
+client CHUNK operations using trusted authorization. Its selection
+follows the control specification: lost authorization in a marked
+issuer context is distinguished from known invalid, expired, or
+revoked state. The data server MUST return it before processing any
+array member or causing any data or chunk-state side effect. Special
+stateids do not select trusted authorization and result in
+NFS4ERR_BAD_STATEID.
 
-Both conditions MUST hold.  On principal mismatch the storage
-device MUST return NFS4ERR_ACCESS -- the semantics are "you do
-not have an authorized layout for this file", which matches the
-existing fencing error and avoids the confusion of
-NFS4ERR_WRONGSEC (which directs the client to re-authenticate
-with a different flavor) or NFS4ERR_BAD_STATEID (which directs
-the client to return the layout).
+Client and metadata server recovery MUST follow the control
+specification's "Recall, Return, and Authorization Failure" rules,
+using this layout's common stateid, device, and logical byte range.
+The report identifies the failed CHUNK operation in de_opnum.
+Each retry budget applies to one trusted stateid and device.
+Retries preserve the original identity. The metadata server restores only still-live
+original grants from its records. LAYOUTERROR acknowledges a report;
+it does not return a refreshed layout or confirm repaired trust.
+Per-grant failures do not return common coverage held by other users.
+Uncertain writes and chunk mutations retain the normal replay,
+CAS, and fencing obligations before a token or path changes.
 
-The comparison in (b) is an octet-for-octet comparison.  The
-metadata server MUST set tsa_principal to the GSS display name
-of the client's context as the GSS-API returned it, without
-case folding, realm rewriting, or any other normalization.
-The storage device MUST compare the display name of the
-inbound RPCSEC_GSS context against the stored tsa_principal
-for equality of octets, and MUST NOT case fold or normalize
-either string before comparing.  No partial match is defined:
-a name that differs in any octet is a mismatch.
+For a trusted PASSTHROUGH entry, ordinary READ/WRITE and COMMIT use
+the control specification's data admission and recovery rules.
+The explicit ffv2fi_stateid selects the registered grant. The
+synthetic-credential and backend-only entries keep their existing
+semantics and do not infer trusted recovery from a failed I/O.
 
-The rule has to be stated for this field because the generic
-rules for its type do not settle it.  tsa_principal is a
-utf8str_cs, which {{Section 3.2 of RFC8881}} defines as a
-case-sensitive UTF-8 string and {{Section 14.1 of RFC8881}}
-binds to the nfs4_cs_prep profile.  That profile specifies no
-normalization form ({{Section 14.1.4 of RFC8881}}), so either
-end may receive unnormalized characters, and its case-mapping
-hook is conditioned on the case_insensitive and
-case_preserving file system attributes, which describe a file
-system's naming rules and say nothing about an authenticated
-principal.  Comparing octets leaves the metadata server as the
-one authority on the form of the name, which is what the
-two-part check needs: the storage device is answering "is this
-the principal the metadata server authorized", not "does this
-name designate the same user".
+###  Expiry and Renewal {#sec-tight-coupling-lease}
 
-The name compared is a printable display name, not a GSS-API
-exported name.  {{Section 1.1.5 of RFC2743}} warns that the
-printable syntax a mechanism produces is a local matter, and
-that a caller wanting portability compares internal-format
-names instead.  That option is not available here: the
-registration travels over the wire as a utf8str_cs, and the
-storage device holds no internal-format name from the metadata
-server to compare against.  Two consequences follow.  The
-metadata server passes the display name through unmodified, as
-required above.  And a client authenticates to the metadata
-server and to the storage device under the same GSS-API
-mechanism; a deployment that offers different mechanisms on
-the two paths cannot use trusted stateid tight coupling for
-the affected clients, whose CHUNK operations present a name
-that cannot match the registered one and fail the principal
-check with NFS4ERR_ACCESS.
+The control specification defines conservative expiry, renewal,
+clock continuity, terminal retirement, and delayed-request ordering.
+Renewal preserves the identity, client tag, and mode. Fresh access
+after withdrawal or expiry uses a fresh trusted stateid distributed
+through an independently authorized LAYOUTGET.
 
-The metadata server MUST populate tsa_principal with the
-RPCSEC_GSS display name of the authenticated client when the
-client authenticated to the metadata server via RPCSEC_GSS.  The
-metadata server MUST set tsa_principal to the empty string only
-for AUTH_SYS and TLS clients (for which there is no server-verified per-user identity).  Setting tsa_principal to the empty
-string for an RPCSEC_GSS client disables the principal check on
-the storage device and silently re-opens the flexible file v1 layout
-Kerberos gap; it is a metadata server bug, not a protocol option.
+###  Withdrawal and Chunk Locks {#sec-tight-coupling-revocation}
 
-If tsa_principal is the empty string, no principal check applies.
-This is the expected setting for AUTH_SYS and TLS clients:
+The control specification's successful revocation is an admission
+and I/O drain barrier. This binding additionally requires that the
+data server preserve every affected held chunk lock through that
+barrier. Before acknowledging withdrawal, it MUST transfer those
+locks to metadata server escrow rather than release them. The
+CHUNK_LOCK_FLAGS_ADOPT and escrow protocols then govern repair and
+adoption. Expiry and scope withdrawal preserve the same lock
+continuity before conflicting access is permitted.
 
--  AUTH_SYS clients have no server-verified identity.  The
-   storage device's stateid check and the AUTH_SYS uid/gid on the
-   data file together constitute the authorization.  In a tightly
-   coupled deployment the data file's owner/group need not match
-   the metadata file's, since ffv2ds_user and ffv2ds_group are
-   ignored (see {{sec-ffv2-mirror4}}).
+A data server MUST retain the association between a held chunk lock
+and the trusted grant under which it was acquired. Revoking one
+grant transfers its locks, not another identity's locks merely
+because both grants share a client tag. A replacement token does not
+inherit old locks without the specified escrow/adoption transition.
+Client-wide bulk withdrawal includes all that client's grants;
+issuer-wide withdrawal includes every affected client grant.
 
--  TLS clients have transport-layer authentication via mutual TLS
-   ({{RFC9289}}).  The TLS layer authenticates the client machine;
-   the stateid check confirms the metadata server authorized that
-   machine to access this file.  The machine-level authentication
-   is handled beneath the RPC layer and is not reflected in
-   tsa_principal.  Opportunistic TLS (STARTTLS without certificate
-   verification) provides encryption but not authentication, and
-   therefore has the same authorization properties as plain
-   AUTH_SYS.
+If an ordinary lock has no prior escrow identity, retirement leaves
+it in durable, issuer-owned unassigned custody. That custody remains
+exclusive and cannot be adopted or released by a client. Existing
+named/adopted custody retains its escrow_id4. An authorized
+CHUNK_ESCROW_INSTALL names unassigned custody without unlocking it;
+{{sec-CHUNK_ESCROW_ENUMERATE}} inventories both forms.
 
-When a client's I/O is routed through a proxy server -- that
-is, the layout the metadata server returns to the client has
-FFV2_DS_FLAGS_PROXY set on the proxy's ffv2_data_server4 entry --
-the storage device observes CHUNK operations arriving from the
-proxy server's address rather than from the client directly.  The tsa_principal the metadata server
-populates in TRUST_STATEID is the principal the storage device
-will observe on those CHUNK operations, and {{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}}'s credential-forwarding rules (in particular rule 1,
-"Credential pass-through") require the proxy server to forward the
-client's credentials verbatim on every CHUNK operation it issues
-on the client's behalf.  Therefore:
+Before acknowledging revocation, the data server MUST also preserve
+any private PENDING/FINALIZED generations and required predecessors
+belonging to the retiring grant, including writes without a lock.
+Settlement follows {{sec-system-model-retention-scope}} and
+{{sec-system-model-progress}}; retirement does not authorize garbage
+collection before that transition completes.
 
--  For an RPCSEC_GSS client whose I/O is proxied through a proxy server,
-   the metadata server MUST set tsa_principal to the client's
-   RPCSEC_GSS display name (identical to the non-proxied case).
-   The storage device's principal check on CHUNK operations will
-   match against the client's principal on the forwarded
-   compound, not the proxy server's service identity.
+###  Storage Device Recovery {#sec-tight-coupling-ds-crash}
 
--  For an AUTH_SYS client whose I/O is proxied through a proxy server,
-   the metadata server MUST set tsa_principal to the empty
-   string (identical to the non-proxied case).  The proxy server forwards
-   the client's AUTH_SYS uid/gid; the storage device's stateid
-   check plus the forwarded AUTH_SYS uid/gid constitute the
-   authorization.
+The control specification governs authorization loss, lifetime and
+retirement history, recovery markers, and issuer-wide withdrawal.
+Chunk state, CAS history, and escrow have their own persistence and
+recovery rules in this document. Restoring an authorization does not
+reconstruct or release a chunk lock, or acknowledge an uncertain
+chunk mutation.
 
-The metadata server MUST NOT set tsa_principal to the proxy server's own
-service principal.  Doing so would require the proxy server to
-authenticate to the storage device as itself (bypassing
-credential forwarding) which is explicitly prohibited by rule 4 of {{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}} ("proxy server service identity is for the
-control plane only").
+###  Metadata Server Recovery {#sec-tight-coupling-mds-crash}
 
-###  Client-Detected Trust Gap {#sec-tight-coupling-trust-gap}
+Recover the control specification's complete grant and retirement
+records or withdraw the old issuer scope before fresh grants.
+The metadata server also recovers the writer-tag assignments and
+chunk/escrow associations required here. Existing data grants cannot
+be renewed under a different identity or changed writer tag.
 
-A window exists between a successful TRUST_STATEID fan-out and
-the client's first I/O to the storage device.  A transient failure
-may cause the storage device to forget or reject the entry before
-the client's first CHUNK_WRITE arrives.  The client cannot
-distinguish this case from legitimate revocation; both surface as
-NFS4ERR_BAD_STATEID on the storage device.
+###  Compatibility {#sec-tight-coupling-compat}
 
-The recovery path:
-
-1.  The client sends LAYOUTERROR(layout_stateid, device_id,
-    NFS4ERR_BAD_STATEID) to the metadata server.
-
-2.  The metadata server retries TRUST_STATEID against the
-    reporting storage device.  If the retry succeeds, the
-    metadata server returns NFS4_OK for LAYOUTERROR.  The client
-    retries the original I/O.
-
-3.  If the retry fails -- the storage device is unreachable or
-    returns a hard error -- the metadata server issues
-    CB_LAYOUTRECALL for that device and the client returns the
-    layout segment covering that storage device.  The client is
-    expected to re-request via LAYOUTGET.
-
-This is the same LAYOUTERROR path used for NFS4ERR_ACCESS or
-NFS4ERR_PERM in the fencing model (see {{sec-Fencing-Clients}}),
-with the metadata server's action being "retry TRUST_STATEID"
-instead of "rotate uid/gid".
-
-###  Lease and Renewal {#sec-tight-coupling-lease}
-
-tsa_expire in a TRUST_STATEID request is a wall-clock expiry
-instant expressed as an nfstime4.  The metadata server MUST set
-tsa_expire to the current wall-clock time plus the metadata
-server's client lease period.
-
-Clock-synchronization assumption: the metadata server and each
-storage device MUST maintain wall-clock synchronization within
-one lease period, e.g., via NTP {{RFC5905}} or an equivalent
-mechanism.  Under this assumption, a tsa_expire computed by the
-metadata server and evaluated by the storage device is
-interpreted consistently within the storage device's local
-clock.  Deployments unable to guarantee sub-lease-period clock
-synchronization MUST either (a) shorten the effective TRUST_STATEID
-lease so it exceeds the worst-case skew by at least 2x, or (b)
-route I/O through the metadata server as the fallback path (no
-tight coupling control session, no TRUST_STATEID) so lease
-enforcement stays on the metadata server's clock alone.  A storage device that
-detects sustained clock divergence from the metadata server
-(e.g., via periodic wall-clock exchange as part of its
-tight coupling control-session heartbeats) SHOULD log the
-divergence and MAY refuse further TRUST_STATEID entries with
-NFS4ERR_DELAY until the divergence is corrected.
-
-The metadata server MUST re-issue TRUST_STATEID for an entry
-before tsa_expire while the corresponding layout is outstanding.
-The RECOMMENDED trigger is: when an entry is within half the
-lease period of its tsa_expire, re-issue TRUST_STATEID with a
-refreshed tsa_expire.  Renewing on every SEQUENCE that keeps the
-layout stateid alive is correct but produces
-metadata-server-to-storage-device traffic proportional to the
-client's SEQUENCE rate, which is undesirable in steady state.
-
-If an entry expires on the storage device before the metadata
-server renews it -- for example, because the metadata server is
-partitioned from the storage device for longer than the lease
-period -- the storage device MUST return NFS4ERR_BAD_STATEID to
-the client on the next CHUNK operation.  The client returns the
-layout to the metadata server and re-requests.  This is the same
-recovery path as the trust gap described above.
-
-###  Storage Device Crash Recovery {#sec-tight-coupling-ds-crash}
-
-A storage device MAY persist its trust table across restarts.  An
-implementation that does so MUST also persist its server-instance
-identity, returning the same eir_server_owner.so_minor_id on
-EXCHANGE_ID after the restart (per {{Section 18.35 of RFC8881}}), so that
-clients and the metadata server observe the device as
-continuously available and the persisted trust entries remain
-valid against the layout stateids that were issued before the
-restart.
-
-A storage device that does NOT persist its trust table empties
-the table on restart and MUST present a new server instance
-(incremented so_minor_id) so that clients detect the restart.
-The remainder of this section describes the recovery path for
-the volatile case.
-
-The client detects a volatile storage device restart via
-NFS4ERR_BADSESSION or NFS4ERR_STALE_CLIENTID on its data server
-session.  The client returns the affected layout segment to the
-metadata server via LAYOUTRETURN and re-requests via LAYOUTGET.
-The metadata server then fans out fresh TRUST_STATEID operations
-to the recovered storage device.
-
-Planned storage device restarts (software upgrade, etc.) SHOULD
-drain in-flight CHUNK operations before shutting down.
-
-###  Metadata Server Crash Recovery {#sec-tight-coupling-mds-crash}
-
-A metadata server MAY persist all its trust-management state
-across restarts.  An implementation that does so MUST also
-persist its server-instance identity, returning the same
-eir_server_owner.so_minor_id on EXCHANGE_ID after the restart
-(per {{Section 18.35 of RFC8881}}), so that storage devices observe the
-metadata server as continuously available and accept incoming
-TRUST_STATEID and REVOKE_STATEID operations against the existing
-trust entries without revalidation.  No grace period is required.
-
-A metadata server that presents a new server instance
-(incremented so_minor_id) on restart follows the recovery path
-in the remainder of this section.
-
-When the metadata server restarts as a new instance, its control
-sessions to the storage devices are lost.  Trust entries remain
-on the storage devices until tsa_expire, but the metadata server
-is no longer renewing them; the entries are effectively orphaned
-until the metadata server completes grace.
-
-When the metadata server reconnects to a storage device with a
-new boot epoch -- that is, the EXCHANGE_ID returns a new server
-owner on the storage device's view of the metadata server -- the
-storage device SHOULD mark all trust entries established under
-the prior metadata-server epoch as pending-revalidation.  While an
-entry is pending-revalidation:
-
--  I/O that presents the entry's stateid MUST receive
-   NFS4ERR_DELAY, not NFS4ERR_BAD_STATEID.  NFS4ERR_DELAY tells
-   the client to retry with the same stateid -- the metadata
-   server is recovering and may yet revalidate the entry.
-   NFS4ERR_BAD_STATEID would instead cause the client to return
-   the layout immediately, producing a thundering herd against
-   the metadata server during grace.
-
--  An entry remains pending-revalidation until the metadata
-   server either re-issues TRUST_STATEID for it (which transitions
-   it back to trusted) or until the entry's tsa_expire elapses
-   (which removes it).
-
-The metadata server's recovery sequence is:
-
-1.  Reconnect to each storage device and establish a fresh
-    control session.
-
-2.  Optionally issue BULK_REVOKE_STATEID with an all-zeros
-    clientid to each storage device.  This clears the prior trust
-    table eagerly; skipping this step is correct, because orphan
-    entries expire via tsa_expire.
-
-3.  Enter grace and accept RECLAIM operations from clients.  For
-    each reclaimed layout, fan out TRUST_STATEID to the relevant
-    storage devices.
-
-4.  Exit grace.  Clients that did not reclaim in time have their
-    state revoked; the metadata server issues REVOKE_STATEID or
-    BULK_REVOKE_STATEID on their behalf.
-
-Metadata servers SHOULD persist the set of outstanding
-TRUST_STATEID entries (clientid, layout stateid, storage device
-address, tsa_expire) to stable storage.  With this persistence
-the metadata server can re-issue TRUST_STATEID for all known
-entries immediately upon reconnecting to each storage device,
-before clients begin reclaiming.  This shrinks the window during
-which the storage device returns NFS4ERR_DELAY for client I/O.
-Persistence is a latency optimization, not a correctness
-requirement: the re-layout path handles recovery in all cases.
-
-###  Backward Compatibility {#sec-tight-coupling-compat}
-
--  NFSv3 storage devices are unchanged.  They are always treated
-   as loosely coupled; TRUST_STATEID does not exist on NFSv3
-   servers.
-
--  NFSv4.2 storage devices for which the TRUST_STATEID probe
-   returns NFS4ERR_NOTSUPP are treated as loosely coupled;
-   fencing is the only revocation mechanism, the same as for
-   NFSv3, and they can serve only the encodings loose
-   coupling admits ({{sec-tight-coupling-probe}}).
-
--  NFSv4.2 storage devices for which the probe returns
-   NFS4ERR_INVAL support tight coupling; the metadata server uses
-   TRUST_STATEID at LAYOUTGET and REVOKE_STATEID or
-   BULK_REVOKE_STATEID for revocation instead of fencing.
-
-A single deployment MAY contain a mix of tight-coupled and
-loose-coupled storage devices; each is established
-independently by the probe.
+Earlier versions of this layout registered layout stateids directly,
+allowed principal replacement, and used weaker revocation completion.
+They do not implement this binding. The negotiated feature bit and
+the advertised trusted coupling bit select the current semantics.
+Operation numbers 89-91 and their argument wire order remain those
+of {{I-D.haynes-nfsv4-trusted-stateids}}.
 
 #  Device Addressing and Discovery
 
@@ -2049,53 +1566,53 @@ has changed, the flexible file v2 layout structs are named
 distinctly to avoid confusion with the RFC 8435 originals.
 
 ~~~ xdr
-   /*
-    * ffv2dv_coupling flags -- bitwise-OR of the values below.
-    *
-    * A zero value (no flags set) indicates the loose coupling
-    * synthetic-uid model of RFC 8435: the client presents an
-    * anonymous stateid and a synthetic uid issued by the
-    * metadata server, and the storage device validates access
-    * via that synthetic uid.  The constant
-    * FFV2_COUPLING_SYNTHETIC_UIDS is provided as a
-    * documentation aid.
-    *
-    * FFV2_COUPLING_TIGHTLY_COUPLED indicates that the storage
-    * device participates in tight coupling with the metadata
-    * server via a back-end control protocol between the
-    * metadata server and the data servers; the
-    * specific mechanism is deployment-configured and outside
-    * the scope of this document.
-    *
-    * FFV2_COUPLING_TRUSTED_STATEID indicates that the storage
-    * device implements the TRUST_STATEID, REVOKE_STATEID, and
-    * BULK_REVOKE_STATEID operations defined in the Tight
-    * Coupling Control Protocol section.
-    *
-    * The two tight coupling flags are orthogonal: a storage
-    * device MAY set either, both, or neither.  See the Tight
-    * Coupling Control Protocol section for the semantics of
-    * each combination.
-    */
-   const FFV2_COUPLING_SYNTHETIC_UIDS  = 0x00000000;
-   const FFV2_COUPLING_TIGHTLY_COUPLED = 0x00000001;
-   const FFV2_COUPLING_TRUSTED_STATEID = 0x00000002;
-
-   struct ffv2_device_versions4 {
-           uint32_t        ffv2dv_version;
-           uint32_t        ffv2dv_minorversion;
-           uint32_t        ffv2dv_rsize;
-           uint32_t        ffv2dv_wsize;
-           uint32_t        ffv2dv_coupling;
-   };
+   /// /*
+   ///  * ffv2dv_coupling flags -- bitwise-OR of the values below.
+   ///  *
+   ///  * A zero value (no flags set) indicates the loose coupling
+   ///  * synthetic-uid model of RFC 8435: the client presents an
+   ///  * anonymous stateid and a synthetic uid issued by the
+   ///  * metadata server, and the storage device validates access
+   ///  * via that synthetic uid.  The constant
+   ///  * FFV2_COUPLING_SYNTHETIC_UIDS is provided as a
+   ///  * documentation aid.
+   ///  *
+   ///  * FFV2_COUPLING_TIGHTLY_COUPLED indicates that the storage
+   ///  * device participates in tight coupling with the metadata
+   ///  * server via a back-end control protocol between the
+   ///  * metadata server and the data servers; the
+   ///  * specific mechanism is deployment-configured and outside
+   ///  * the scope of this document.
+   ///  *
+   ///  * FFV2_COUPLING_TRUSTED_STATEID indicates that the storage
+   ///  * device implements the TRUST_STATEID, REVOKE_STATEID, and
+   ///  * BULK_REVOKE_STATEID operations imported from the
+   ///  * trusted stateid control specification.
+   ///  *
+   ///  * The two tight coupling flags are orthogonal: a storage
+   ///  * device MAY set either, both, or neither.  See the Tight
+   ///  * Coupling Control Protocol section for the semantics of
+   ///  * each combination.
+   ///  */
+   /// const FFV2_COUPLING_SYNTHETIC_UIDS  = 0x00000000;
+   /// const FFV2_COUPLING_TIGHTLY_COUPLED = 0x00000001;
+   /// const FFV2_COUPLING_TRUSTED_STATEID = 0x00000002;
+   ///
+   /// struct ffv2_device_versions4 {
+   ///         uint32_t        ffv2dv_version;
+   ///         uint32_t        ffv2dv_minorversion;
+   ///         uint32_t        ffv2dv_rsize;
+   ///         uint32_t        ffv2dv_wsize;
+   ///         uint32_t        ffv2dv_coupling;
+   /// };
 ~~~
 {: #fig-ff_device_versions4 title="ffv2_device_versions4"}
 
 ~~~ xdr
-   struct ffv2_device_addr4 {
-           multipath_list4       ffv2da_netaddrs;
-           ffv2_device_versions4 ffv2da_versions<>;
-   };
+   /// struct ffv2_device_addr4 {
+   ///         multipath_list4       ffv2da_netaddrs;
+   ///         ffv2_device_versions4 ffv2da_versions<>;
+   /// };
 ~~~
 {: #fig-ff_device_addr4 title="ffv2_device_addr4"}
 
@@ -2139,8 +1656,8 @@ in specific cases:
    ffv2dv_coupling having at least one tight coupling flag set
    (FFV2_COUPLING_TIGHTLY_COUPLED or
    FFV2_COUPLING_TRUSTED_STATEID, or both).  The chunk
-   lifecycle depends on the metadata-server-registered layout
-   stateid and the per-client identity conveyed to the data
+   lifecycle depends on the metadata-server-registered data
+   authorization stateid and the per-client identity conveyed to the data
    server ({{sec-CHUNK_WRITE}}); a synthetic-uid-only storage
    device has neither the trust-table entry required to
    validate a presented stateid nor the client-id binding
@@ -2188,17 +1705,17 @@ tight coupling flags are orthogonal:
 
 - FFV2_COUPLING_TRUSTED_STATEID asserts that the storage
   device implements the TRUST_STATEID, REVOKE_STATEID, and
-  BULK_REVOKE_STATEID operations defined in this document
-  ({{sec-tight-coupling-control}}).  This is the tight coupling
-  mechanism this specification adds; a storage
+  BULK_REVOKE_STATEID operations in
+  {{I-D.haynes-nfsv4-trusted-stateids}}, with this document's binding
+  ({{sec-tight-coupling-control}}). A storage
   device MUST NOT advertise this flag until the metadata
   server has confirmed the capability via the probe in
   {{sec-tight-coupling-probe}}.
 
 A storage device MAY advertise either, both, or neither
-flag.  When both are set, the deployment supports two
-tight coupling paths concurrently and MAY use either for a
-given operation.  When neither is set (ffv2dv_coupling equals
+flag. When both are set, the trusted binding governs the advertised
+entry. Additional backend enforcement cannot replace its grant checks
+or revocation barrier for an individual operation.  When neither is set (ffv2dv_coupling equals
 FFV2_COUPLING_SYNTHETIC_UIDS), the storage device is loosely
 coupled and the RFC 8435 synthetic-uid model applies (see
 {{sec-Fencing-Clients}}).
@@ -2567,8 +2084,8 @@ ffv2ds_stateid was paired with an ffv2ds_fh_vers array, forcing every
 fh_vers on a data server to share one stateid.  In
 {{fig-ffv2_file_info4}} each fh_vers has its own stateid alongside it.
 
-The stateid value ffv2fi_stateid MUST carry depends on the
-coupling mode advertised for the corresponding
+The stateid value ffv2fi_stateid carries depends on the coupling
+mode advertised for the corresponding
 (ffv2dv_version, ffv2dv_minorversion, ffv2dv_coupling) tuple
 (see {{sec-ff_device_addr4}}):
 
@@ -2580,11 +2097,10 @@ coupling mode advertised for the corresponding
   meaningful stateid.
 - If ffv2dv_coupling for this entry has the
   FFV2_COUPLING_TRUSTED_STATEID flag set, ffv2fi_stateid MUST
-  be the layout stateid the metadata server issued in the
-  LAYOUTGET that produced this layout.  The data server
-  validates presented stateids against its per-file trust
-  table populated by TRUST_STATEID
-  ({{sec-tight-coupling-control}}).
+  be the independently registered trusted stateid for the request's
+  authorizing identity, filehandle, and iomode. The common layout
+  stateid is used only for layout management. Data admission follows
+  {{sec-tight-coupling-control}}.
 - If ffv2dv_coupling for this entry has only
   FFV2_COUPLING_TIGHTLY_COUPLED set (a back-end control
   protocol other than trusted stateid, with no TRUST_STATEID
@@ -2725,6 +2241,48 @@ proxy server protocol itself is specified in the proxy server
 draft; this document defines only the layout flag (this bit)
 that lets the metadata server mark a data-server entry as
 proxy-mediated.
+
+### Shared Write Membership {#sec-write-membership}
+
+For overlapping write coverage, the metadata server MUST establish
+one participating mirror/stripe configuration and one active member
+set per stripe, shared by every concurrent ordinary RW grant.
+Each set satisfies the reconstruction criterion and the metadata
+server's durability policy, with at least k members.
+Every member of that set is usable in each RW grant. A new identity
+can join that set through independent successful registrations.
+A registration failure does not let one writer choose a different
+set locally. READ grants can use a sufficient subset of the active
+set; they cannot use stale excluded positions.
+
+Before changing participating mirrors, stripe coverage, or an active
+member set, the metadata server MUST withdraw and drain old RW grants
+across the affected coverage, settle or repair outstanding cohorts,
+and exclude reads from stale removed mirrors or members. Omitting a
+complete mirror is such a change, including for PASSTHROUGH or
+REPLICATED data. Each coupling model's fencing mechanism applies.
+It MUST apply the ordinary recall and whole-file grant barriers in
+{{sec-tight-coupling-revocation}} and {{sec-v2-trusted-stateids}}.
+An excluded position cannot rejoin until its contents are repaired
+and the new membership and grants are established. These barriers
+apply to membership changes, not to ordinary concurrent identity
+grants using the same active set.
+
+A selected repair actor can receive a separate grant for an excluded
+repair target under {{sec-repair-selection}}. That grant is used only
+for the designated repair and does not promote the target into ordinary
+membership. Chunk locks and escrow coordinate its access with live I/O.
+
+The client encodes using the full unchanged k+m parameters but sends
+write phases only to the active members advertised as usable. Every
+such member MUST complete the existing cohort, CAS, finalization,
+and durability steps before the client reports success. Positions outside the participating set count neither as successful
+acknowledgments nor as CAS votes. This changes the participating set, not the completion rules
+for its members. A new failure among active members follows normal
+error recovery; the client cannot silently shrink the write set.
+In the client chunk lifecycle, all participating data servers means
+these advertised active sets. Revocation, drain, and repair still
+cover any excluded member retaining old authorization or chunk state.
 
 ## ffv2_data_server4
 
@@ -2973,48 +2531,23 @@ NFS4ERR_LAYOUT_CHECKSUM_NOT_SUPPORTED; the metadata
 server may then issue a new layout naming a different
 algorithm the client supports, or deny the layout request.
 
-The ffv2m_client_id is a 32-bit value, assigned by the metadata
-server at layout-grant time, that the client MUST use as the
-cg_client_id field of chunk_guard4 (see {{sec-chunk_guard4}}) in
-every CHUNK_WRITE it issues against the mirror's data servers.
-Its purpose is to satisfy the 32-bit-per-field budget of
-chunk_guard4 while preserving the guarantee that concurrent
-writers on the same file are distinguishable:
+The ffv2m_client_id is a metadata-server-assigned 32-bit writer
+identity. A client uses it in new chunk_guard4 values and the compact
+writer fields of CHUNK operations. It does not derive the value by
+folding the 64-bit NFSv4 clientid4.
 
--  The NFSv4 clientid4 ({{RFC8881}}) is a 64-bit identifier;
-   {{RFC8881}} does not constrain how a server populates its
-   bits, and the bit-layout choices made by any particular
-   metadata server implementation are not visible to the
-   client and MUST NOT be assumed by the client.  Folding
-   clientid4 to 32 bits locally at the client therefore risks
-   colliding with another client's folded value, which would
-   violate the uniqueness contract on chunk_guard4.
+For trusted coupling, this value is the client tag registered by
+{{sec-v2-trusted-stateids}}. It is unique to one target client in the
+issuer's live grant namespace, across files and authorizing identities.
+READ grants also retain that binding. A metadata server can recover
+assignments after restart or withdraw and drain old grants before
+reassigning them. Reclaim does not silently change a live grant's tag.
 
--  Only the metadata server has the information needed to avoid
-   such collisions: it sees every layout it grants on a file and
-   can assign a dense 32-bit ffv2m_client_id that is guaranteed
-   distinct from the ffv2m_client_ids assigned to other clients
-   holding concurrent write layouts on the same file.  The
-   metadata server MUST assign ffv2m_client_id subject to this
-   uniqueness rule.
-
--  Because cg_client_id participates in the deterministic
-   tiebreaker for racing writers (see {{sec-chunk_guard4}}),
-   having the metadata server assign it also lets the metadata
-   server influence which client wins contention by choosing
-   the numeric ordering of the values it hands out.  Specific
-   ordering policies are implementation-defined and out of
-   scope for this document, but the protocol mechanism is
-   present.
-
-An ffv2m_client_id is scoped to the file and layout for which it
-was granted.  A client that holds layouts on two different files
-may receive two different ffv2m_client_ids from the same metadata
-server, and a client that relinquishes and later re-acquires a
-layout on a given file MAY be assigned a different ffv2m_client_id.
-ffv2m_client_id does NOT survive a metadata server restart: the
-metadata server reassigns values as clients reclaim layouts
-during the grace period.
+For backend-only coupling, the backend protocol supplies equivalent
+writer-identity validation. Its allocation scope can be per file or
+layout, provided concurrent writers on the same file remain distinct.
+The numeric value does not select a contention winner; chunk CAS and
+rollback rules in {{sec-chunk_guard4}} govern convergence.
 
 The ffv2m_encoding_type_data is which encoding type is used
 by the mirror.
@@ -3311,8 +2844,9 @@ Runtime encoding change:
    and the server either grants a layout using a mutually-supported encoding or the client falls back to I/O via the
    metadata server.
 
-This mechanism deliberately avoids a separate capability-bit
-handshake at EXCHANGE_ID.  ffv2_layouthint4 already provides
+Encoding negotiation does not require a separate capability bit at
+EXCHANGE_ID. Authorization feature negotiation in
+{{sec-tight-coupling-probe}} is independent of encoding selection.  ffv2_layouthint4 already provides
 per-request negotiation; adding a session-level
 capability set would duplicate it and would complicate encoding
 upgrades without additional value, because a client that
@@ -3378,12 +2912,10 @@ for different combinations of version, minor version, and coupling
 strength.  See {{sec-version-errors}} for how to handle versioning
 issues between the client and storage devices.
 
-For tight coupling, ffv2fi_stateid provides the stateid to be used
-by the client to access the file.  The metadata server registers
-ffv2fi_stateid with each tight coupling capable storage device via
-TRUST_STATEID (see {{sec-tight-coupling-control}}) before returning
-the layout; the storage device validates subsequent CHUNK operations
-against its trust table.
+For trusted coupling, ffv2fi_stateid provides the independently
+registered data authorization stateid in {{sec-tight-coupling-control}}.
+A backend-only entry carries the data stateid of its selected backend
+protocol; it does not require TRUST_STATEID.
 
 For loose coupling and an NFSv4 storage device (necessarily a
 PASSTHROUGH mirror per {{sec-ff_device_addr4}}, since non-PASSTHROUGH
@@ -3413,7 +2945,7 @@ loosely couple
 
 tightly couple
 
-:  the stateid has to be a global stateid
+:  the stateid follows the selected trusted or backend control model
 
 By pairing each ffv2fi_fh_vers with its own ffv2fi_stateid inside
 ffv2_file_info4, the flexible file v2 layout addresses a limitation
@@ -3424,10 +2956,10 @@ Whether the ffv2fi_stateid values across an ffv2_file_info4 array
 are distinct depends on each entry's coupling mode per the rules
 above.  Loose-coupling and NFSv3 entries MUST carry the anonymous
 stateid; those entries are therefore byte-identical by mandate.
-Tight-coupling entries carry stateids the metadata server assigned
-and registered via TRUST_STATEID; the metadata server MAY assign
-these distinctly per filehandle version or MAY reuse the same
-stateid across entries.
+Trusted entries carry independently registered stateids. The metadata
+server can use the same token across corresponding filehandle versions
+only when issuer, identity, client tag, mode, and authorization match.
+Backend-only entries follow their backend protocol.
 
 The client MUST treat each (ffv2fi_fh_vers, ffv2fi_stateid) pair as
 an opaque, independent authorization unit.  The client MUST NOT
@@ -3640,6 +3172,9 @@ FFV2_STRIPING_DENSE:
 {: #fig-striping-math title="Sparse and dense stripe mapping math"}
 
 #  Recovering from Client I/O Errors
+
+This section governs storage and mapping failures. Per-grant trusted
+authorization failures follow {{sec-tight-coupling-trust-gap}} instead.
 
 The pNFS client may encounter errors when directly accessing the
 storage devices.  However, it is the responsibility of the metadata
@@ -4721,13 +4256,16 @@ repair actor.  The repair sequence is:
    holder's chunk_owner4 and proceeds; the lock holder's data is a
    candidate for the winning payload.
 
-2. The repair actor issues CHUNK_READ on all data servers to retrieve
+2. The repair actor issues CHUNK_READ on usable data servers to retrieve
    the current payload.  It examines the chunk_owner4 of each shard to
-   identify which transaction (if any) produced a atomic set across
-   all k data shards.
+   identify a transaction whose available shards form an atomic set
+   satisfying the encoding's reconstruction criterion. The actor
+   retains original shard indices and checks common cohort/guard
+   agreement; a systematic data position can be replaced by a usable
+   parity position when that encoding permits reconstruction.
 
-3. If a atomic set is found (all k data shards carry the same
-   chunk_guard4), that payload is the winner.  The repair actor issues
+3. If such a reconstructible atomic set is found, that payload is
+   the winner.  The repair actor issues
    CHUNK_WRITE_REPAIR to copy the winner's data to any data servers whose
    shard is non-atomic, followed by CHUNK_FINALIZE and CHUNK_COMMIT.
 
@@ -4736,7 +4274,8 @@ repair actor.  The repair sequence is:
    (typically the one with the most complete set of shards, or the most
    recent cg_gen_id) and proceeds as above.
 
-5. After all data servers carry atomic, finalized, committed data, the
+5. After the participating data servers carry atomic, finalized,
+   committed data, the
    repair actor issues CHUNK_REPAIRED to clear the errored state and
    CHUNK_UNLOCK to release the locks acquired in step 1.
 
@@ -6119,14 +5658,15 @@ pNFS client:
 Metadata server:
 :  Is the sole coordinator for the file.  Grants, renews, and
    revokes layouts; issues TRUST_STATEID / REVOKE_STATEID /
-   BULK_REVOKE_STATEID to each tight-coupled data server; selects
+   BULK_REVOKE_STATEID to trusted data servers, or uses the selected
+   backend control protocol; selects
    the repair actor under the rules in
    {{sec-repair-selection}}; owns the reserved
    CHUNK_GUARD_CLIENT_ID_MDS escrow identity for in-flight repair.
 
 Data server:
-:  Persists chunks and enforces the per-file trust table, the
-   per-chunk guard CAS (chunk_guard4), the per-chunk lock state
+:  Persists chunks and enforces trusted grants or the selected
+   backend authorization, the per-chunk guard CAS (chunk_guard4), the per-chunk lock state
    (including the metadata-server escrow owner), and the chunk state machine
    (EMPTY / PENDING / FINALIZED / COMMITTED).  Has no
    coordinator role.  Has no knowledge of the erasure encoding type
@@ -6145,8 +5685,9 @@ EXCHGID4_FLAG_USE_NON_PNFS), the same metadata server MAY also
 issue CHUNK operations as a data-path client.  A data server
 MUST NOT assume that the metadata server is not also one of its
 clients; it distinguishes metadata-server-only operations from client-side
-operations by the EXCHANGE_ID flags of the session that carries
-the operation, not by the requester's IP address or principal.
+operations using the requested session role and authenticated issuer
+authorization. Role flags alone do not grant authority; the same
+principal can perform both roles on separate sessions.
 
 A data server MAY likewise act as a client of another data
 server -- for example, when selected as the repair actor by an
@@ -6640,8 +6181,11 @@ Visibility of non-committed state:
    predecessor COMMITTED content (or an EMPTY chunk if none
    exists), not the in-progress successor.  A writer observing
    its own PENDING or FINALIZED chunk MAY receive the in-progress
-   content on the same stateid that produced it, but no other
-   stateid -- on the same or a different client -- sees it.
+   content under the originating authorization. An independently
+   authorized repair actor can inspect it after the explicit custody
+   transfer in {{sec-system-model-retention-scope}}. No other
+   stateid gains that visibility merely by matching the principal,
+   client tag, or common layout state.
    The retention window that makes the prior COMMITTED content
    available to CHUNK_READ and to CHUNK_ROLLBACK is itself
    bounded; see {{sec-system-model-retention-scope}} for the
@@ -6649,53 +6193,51 @@ Visibility of non-committed state:
 
 ##  Ownership and Scope of Retained Prior Content {#sec-system-model-retention-scope}
 
-The rollback invariant in {{sec-system-model-consistency}}
-requires a data server to retain the prior FINALIZED or
-COMMITTED content of a chunk while any successor PENDING or
-FINALIZED chunk exists.  That retained content -- sometimes informally called
-the "safe buffer" -- is not global state.  It is scoped to the
-stateid that wrote the PENDING successor, and its retention and
-visibility are governed by that owning stateid's lease.
+The rollback invariant requires retention of the predecessor while
+an unsettled PENDING or FINALIZED successor can require demotion or
+repair. Authorization retirement triggers settlement; it does not
+make the needed predecessor disposable.
 
 Owner:
-:  The data server MUST record, alongside each PENDING chunk,
-   the owning stateid (the stateid presented on the CHUNK_WRITE
-   that produced the PENDING).  This is the owning writer's
-   stateid; it identifies the client and openowner/lockowner
-   that the data server will release the PENDING to on
-   CHUNK_FINALIZE or CHUNK_COMMIT, and that the metadata server will treat
-   as the authoritative owner for purposes of
-   {{sec-system-model-progress}}.
+:  The data server MUST record the originating data authorization
+   stateid alongside each private successor and its chunk_owner4.
+   For trusted coupling, the record includes the immutable grant's
+   issuer, target client, principal, and client tag. It identifies
+   the original data grant, not an openowner or lockowner. Backend-only
+   coupling records the corresponding authorization context.
 
-Visibility:
-:  Before transition to COMMITTED, the PENDING content is
-   visible only on the owning stateid.  A CHUNK_READ presenting
-   any other stateid (from the same client or a different
-   client) MUST observe the predecessor COMMITTED or EMPTY
-   state, not the PENDING successor.  This is the normative
-   form of the "non-committed data MUST NOT be globally visible"
-   rule stated in the "Visibility of non-committed state"
-   bullet of {{sec-system-model-consistency}}.
+Visibility and lifecycle authority:
+:  Before COMMITTED, private successor data is visible only under
+   the originating authorization or an authorized custody transfer.
+   Other CHUNK_READ requests observe the predecessor COMMITTED or
+   EMPTY state. A fresh token does not inherit private ownership
+   because its principal or client tag matches the old token.
+   The data server MUST reject attempts to finalize, commit, roll
+   back, or unlock another grant's private generation without the
+   existing repair/custody authorization.
+
+   After authorized escrow adoption, the repair actor's independent
+   grant can inspect and settle the covered private generation under
+   the held lock. The data server retains the originating generation's
+   chunk_owner4 provenance until an explicit payload/lifecycle
+   transition changes it. Custody transfer does not silently rewrite
+   a stored owner triple or grant another user's ordinary authority.
 
 Retention window:
-:  The data server MUST retain the predecessor COMMITTED (or
-   FINALIZED) content that the PENDING is superseding for as
-   long as the owning stateid's lease is valid.  If the owning
-   stateid's lease expires without the PENDING reaching
-   COMMITTED, the retention obligation for that PENDING ends
-   (see {{sec-system-model-progress}} for the scavenger rule
-   that drives demotion).  If the PENDING does reach COMMITTED,
-   the new COMMITTED generation supersedes the prior one under
-   the standard rollback invariant and its own retention is
-   governed by any newer PENDING successor.
+:  The data server MUST preserve the successor, its required
+   predecessor, and their ownership association until the successor
+   commits, is safely demoted, or completes authorized repair.
+   This obligation also covers a normal write that acquired no
+   explicit CHUNK_LOCK. Expiry or revocation of a trusted token can
+   occur while the pNFS client's metadata server lease remains valid.
+   It does not
+   end that retention. A replacement token cannot bypass settlement.
 
-The practical effect is that the "safe buffer" for a chunk is
-not an unbounded chunk-global state but a per-writer window
-bounded by that writer's lease.  The data server always has a
-rule for discarding retained prior content -- it is the
-owning stateid's lease expiry -- so a chunk cannot accumulate
-indefinitely many retained generations even in the presence of
-dropped or partitioned writers.
+The orphan settlement rules in {{sec-system-model-progress}} retire
+these records safely. Resource limits can restrict new admission;
+they do not permit dropping content needed for an unsettled cohort.
+The chunk state machine bounds retained generations; timer expiry
+alone is not a safe garbage-collection event.
 
 ##  Owner-to-Index Persistence Coupling {#sec-system-model-owner-persistence}
 
@@ -6708,6 +6250,14 @@ data server MUST persist the owner-to-index association
 with a durability floor that matches the payload's:
 without the association the payload can never again be
 addressed by a lifecycle operation.
+
+For private successors, the originating grant association in
+{{sec-system-model-retention-scope}} MUST survive to the same
+durability floor, including issuer, token, principal, and client tag.
+FILE_SYNC or DATA_SYNC cannot retain private bytes while losing the
+metadata needed to enforce visibility and lifecycle authority.
+Retained predecessors and escrow custody preserve their required
+ownership metadata through the same recovery transitions.
 
 Uniqueness invariant (normative):
 
@@ -6829,10 +6379,10 @@ storage layer.
 
 The retention scope rule
 ({{sec-system-model-retention-scope}}) governs WHEN the
-pair may be released (bounded by the owning stateid's
-lease and any successor's presence); this
-biconditional governs the INVARIANT that whenever the
-release happens, the two go together.
+pair may be released after safe settlement, including retained
+custody for a retired grant's unsettled successor. This
+biconditional governs the invariant that whenever release happens,
+the association and payload go together.
 
 ##  Progress and Termination {#sec-system-model-progress}
 
@@ -6875,58 +6425,48 @@ Repair termination:
    NFS4ERR_PAYLOAD_LOST is terminal for the affected ranges.
    The protocol makes no further attempt to recover them.
 
-Eventual trust-table convergence:
-:  After a metadata server restart, each data server's trust
-   table converges to the metadata server's view within one
-   metadata-server lease period.  Entries that the metadata
-   server does not re-issue expire naturally via tsa_expire;
-   entries that the metadata server does re-issue transition
-   from pending-revalidation back to active on the next
-   TRUST_STATEID (see {{sec-tight-coupling-mds-crash}}).
+Trust recovery:
+:  After restart, trusted grants follow the control specification's
+   record recovery or issuer-withdrawal rules in
+   {{sec-tight-coupling-mds-crash}}. Restored grants retain their
+   original identities and valid lifetimes. Recovery does not assume
+   an implicit pending-revalidation state or extend an old deadline.
 
-Orphaned PENDING scavenger:
-:  A PENDING chunk whose owning stateid (see
-   {{sec-system-model-retention-scope}}) has expired without
-   transition to FINALIZED or COMMITTED is an orphan.  The
-   metadata server MUST drive demotion of orphaned PENDINGs so
-   that no chunk remains in a non-terminal state indefinitely:
+Orphaned successor settlement:
+:  Retirement of the originating authorization makes its unsettled
+   PENDING or FINALIZED generations candidates for settlement.
+   Trusted retirement includes terminal expiry and revocation,
+   independently of the pNFS client's metadata server lease or NFS reclaim.
+   The metadata server MUST drive the following recovery:
 
-   1.  When an owning stateid's lease expires, the metadata
-       server identifies every PENDING chunk owned by that
-       stateid (either from its own bookkeeping or by query
-       against the data server) and issues the control-plane
-       operations needed to demote each PENDING.
+   1.  Identify the affected generations from retained records or
+       data server inspection. If inspection cannot isolate them
+       from live writers, quiesce the affected common coverage
+       before selecting a repair action.
 
-   2.  Demotion replaces the PENDING with the predecessor
-       COMMITTED (or EMPTY) content that the data server has
-       been retaining under
-       {{sec-system-model-retention-scope}}.  The data server
-       MUST NOT wait for a separate client action before
-       performing the demotion.
+   2.  Preserve required predecessors and establish escrow custody
+       for the affected range before conflicting access. Demote to
+       a valid predecessor or select an independently authorized
+       repair actor using the existing repair and adoption protocol.
+       The data server performs the authorized transition without
+       waiting for the retired token to become valid again.
 
-   3.  Any CHUNK_LOCK held in escrow on behalf of the expired
-       stateid (see {{sec-chunk_guard_mds}}) is released after
-       a metadata-server-defined grace period.  The grace period exists to
-       let a recovering client reclaim its lock via the grace /
-       reclaim path defined in {{RFC8881}}; on expiry of the
-       grace period without reclaim, the lock becomes available
-       for new CHUNK_LOCK_FLAGS_ADOPT acquirers.
+   3.  Keep escrow custody until authorized transfer or explicit safe
+       release after settlement. An NFS grace period, client lease
+       renewal, or a new data token does not release that custody
+       or revive the retired trusted value.
 
-   The scavenger timeout (the delay between lease expiry and
-   demotion) is implementation-defined but SHOULD be tied to
-   the metadata server lease period so that it composes
-   naturally with existing NFSv4 grace / reclaim semantics.  A
-   scavenger timeout shorter than the lease risks racing an
-   in-progress client reclaim; a timeout substantially longer
-   than the lease extends the retention budget without a
-   commensurate benefit.
+   4.  Bound settlement attempts using the repair deadlines and
+       actor-reselection rules. A timeout does not discard pinned
+       predecessor content or release an unsettled lock. If recovery
+       cannot continue safely, retain custody and stop conflicting
+       I/O rather than reporting a completed transition.
 
-   A late-arriving client op against a demoted PENDING sees
-   NFS4ERR_BAD_STATEID under trusted-stateid tight coupling
-   ({{sec-REVOKE_STATEID}}) or NFS4ERR_NO_PREDECESSOR under
-   loose coupling ({{sec-NFS4ERR_NO_PREDECESSOR}}); a
-   CHUNK_LOCK reclaim after the grace period fails per the
-   RFC 8881 grace-reclaim semantics.
+   A request presenting the retired trusted token receives
+   NFS4ERR_BAD_STATEID. A new grant permits new authorized access,
+   but old private generations follow the custody rules in
+   {{sec-system-model-retention-scope}}. Backend-only authorization
+   uses its own retirement signal with the same settlement floor.
 
 The protocol does NOT guarantee progress if the metadata server
 is unavailable for longer than its lease period -- this is the
@@ -7031,7 +6571,7 @@ Authenticated malicious client protection:
    check; cryptographic-class checksums detect adversarial
    modification by anyone other than the authenticated writer.
 
-# NFSv4.2 Operations Allowed to Data Files
+# NFSv4.2 Operations Allowed to Data Files {#sec-ds-ops}
 
 In the Flexible File Version 1 Layout Type ({{RFC8435}}), the data path
 between client and data server was NFSv3 ({{RFC1813}}); the
@@ -7091,20 +6631,19 @@ when issued by the metadata server:
    18.35, 18.36, 18.37, 18.34, 18.50): control-session
    management.  The metadata server sets
    EXCHGID4_FLAG_USE_PNFS_MDS in its EXCHANGE_ID.  A data
-   server that supports the tight coupling control protocol
-   (see {{sec-tight-coupling-control-session}}) identifies the
-   metadata server's session by EXCHGID4_FLAG_USE_PNFS_MDS and
-   accepts TRUST_STATEID, REVOKE_STATEID, and
-   BULK_REVOKE_STATEID on that session.
--  TRUST_STATEID, REVOKE_STATEID, BULK_REVOKE_STATEID: the metadata-server-to-data-server tight coupling
-   trust-table control operations.
+   server applies the feature negotiation and authenticated issuer
+   checks in {{sec-tight-coupling-control-session}} before accepting
+   imported trusted stateid operations.
+-  TRUST_STATEID, REVOKE_STATEID, BULK_REVOKE_STATEID: required only
+   for FFV2_COUPLING_TRUSTED_STATEID, using the imported protocol.
+   A backend-only deployment does not require these operations.
 
 The metadata server MAY also use other NFSv4.2 operations on data
 files as implementation-defined control-plane actions (for
 example, COPY or CLONE to migrate a data file between data
 servers during a proxy server operation).  The list above is the
 minimum set a flexible file v2 layout data server MUST support for the
-metadata server's use.
+metadata server's use, subject to the stated coupling conditions.
 
 ##  Data Path: Client to Data Server {#sec-ops-client}
 
@@ -7179,64 +6718,27 @@ supported on data files as on any NFSv4.2 file.
 
 ### Stateid Model on the Data Server {#sec-ds-stateid-model}
 
-The stateid presented on a CHUNK operation is a layout
-stateid returned by a prior LAYOUTGET against the metadata
-server (see {{Section 18.43 of RFC8881}}), NOT an open
-stateid, byte range lock stateid, or delegation stateid.  A
-pNFS client does NOT issue OPEN against the data server.
-This is a meaningful departure from the stateid model in
-{{Section 18.32 of RFC8881}} (which states that the WRITE
-stateid "represents a value returned from a previous
-byte range LOCK or OPEN request or the stateid associated
-with a delegation"), and clients implementing
-Flexible File Version 2 MUST NOT carry over those
-expectations to the data path.
+A client presents the ffv2fi_stateid paired with the selected data
+filehandle. Under trusted coupling this is an independent trusted
+data stateid, not the common layout stateid or a metadata-server
+open, lock, or delegation stateid. A client does not OPEN the data
+file to obtain this authorization. Backend-only entries follow their
+backend protocol's data-stateid rules.
 
-The three roles the RFC 8881 stateid plays on a regular
-NFSv4 server split apart in the Flexible File Version 2
-data-server model:
+OPEN, share-mode coordination, byte-range locks, and delegations
+remain metadata server responsibilities. Chunk-range locks use
+CHUNK_LOCK and chunk_owner4, independently of layout sequencing.
+The mandatory-lock restriction in {{sec-state-locking}} remains
+applicable; chunk locks do not replace NFSv4 mandatory byte-range
+lock enforcement.
 
-Open and share-mode tracking:
-:  Lives at the metadata server, established by OPEN
-   ({{Section 18.16 of RFC8881}}) on the metadata-server
-   filehandle.  The metadata server's open stateid is NOT
-   exposed to data servers; share-mode conflicts are
-   resolved at the metadata server before LAYOUTGET grants
-   a layout.
-
-Byte-range lock tracking:
-:  Does not apply at the data server.  Locking on the data
-   path is chunk-range rather than byte range, expressed
-   via CHUNK_LOCK, and the lock holder
-   is identified by chunk_owner4 (the (co_cohort_id,
-   co_client_id, co_id) triple) rather than by a lock stateid.  A
-   client wanting byte range locks on a file MUST acquire
-   them on the metadata-server filehandle, where standard
-   {{Section 12 of RFC8881}} byte range locking applies.
-
-I/O authorization on the data server:
-:  The layout stateid carried on CHUNK operations.
-   encodings that use CHUNK operations require tight coupling
-   ({{sec-ff_device_addr4}}); the metadata server registers
-   each issued layout stateid with the data server via
-   TRUST_STATEID together with the
-   ffv2m_client_id assigned to the writer, and the data
-   server validates subsequent CHUNK operation stateids against
-   the trust table and the presented cwa_client_id
-   against the trust-table's tsa_client_id.  Loose coupling
-   applies only to PASSTHROUGH mirrors, which use regular
-   READ/WRITE authorized by the synthetic uid/gid the layout
-   carries (see {{sec-Fencing-Clients}}).
-
-Because the layout stateid does authorization but does not
-identify a per-open or per-lock owner, a single client may
-present the same layout stateid on many CHUNK operations
-across many parallel writers within the client, without any
-of the open-owner ordering constraints {{Section 8.2.2 of RFC8881}}
-imposes on regular NFSv4 stateids.  Chunk-level write ordering and
-contention are resolved by the per-chunk chunk_guard4 CAS
-({{sec-chunk_guard4}}) and the chunk-range CHUNK_LOCK, not by
-stateid-owner sequencing.
+For trusted grants, {{sec-v2-trusted-stateids}} defines identity,
+mode, client tag, physical authorization, and common-layout scope.
+Different identities can hold concurrent grants; possessing the
+common layout stateid does not authorize a different identity.
+The data server validates the operation under that grant before
+applying its chunk CAS, cohort, and lock rules. Per-open stateid
+sequencing does not order these independent chunk operations.
 
 ### GETATTR on a Data File
 
@@ -7398,8 +6900,8 @@ that has identified the file as a chunked data file (see
 
 -  OPEN, CLOSE, OPEN_DOWNGRADE, OPEN_CONFIRM ({{RFC8881}}
    Sections 18.16, 18.2, 18.18, 18.20).  Opens occur on the
-   metadata server; the stateid obtained there is used on the
-   data path.
+   metadata server; the selected layout file-info pair supplies
+   the data authorization stateid.
 -  LOCK, LOCKU, LOCKT, RELEASE_LOCKOWNER ({{RFC8881}} Sections
    18.10, 18.11, 18.13, 18.24).  Byte-range locks on data files
    are not supported; chunked files use CHUNK_LOCK, and
@@ -7538,7 +7040,7 @@ MAY:
  | CLONE, COPY, COPY_NOTIFY, OFFLOAD_CANCEL, OFFLOAD_STATUS | MUST NOT | MAY (data migration) |
  | LAYOUTGET, LAYOUTCOMMIT, LAYOUTRETURN, LAYOUTSTATS, LAYOUTERROR, GETDEVICEINFO, GETDEVICELIST | MUST NOT | MUST NOT |
  | ACL-scoped GETATTR/SETATTR bits   | MUST NOT                   | MAY                |
- | TRUST_STATEID, REVOKE_STATEID, BULK_REVOKE_STATEID | MUST NOT  | REQUIRED (tight coupling) |
+ | TRUST_STATEID, REVOKE_STATEID, BULK_REVOKE_STATEID | MUST NOT  | REQUIRED (trusted coupling) |
  | CHUNK_ESCROW_INSTALL, CHUNK_ESCROW_RELEASE, CHUNK_ESCROW_ENUMERATE, CHUNK_ESCROW_TAKEOVER | MUST NOT | REQUIRED |
 {: #tbl-ops-allowed title="NFSv4.2 operations allowed on data files"}
 
@@ -7950,7 +7452,7 @@ and reassign these resources to other clients (see {{Section 12.5.5 of
 RFC8881}}).  To avoid data corruption from a revoked client continuing
 to issue I/O, the metadata server MUST fence the revoked client from
 the affected data files. The mechanism varies by coupling model and by
-whether the client's layout stateid has been registered with the data
+whether the client's data authorization stateids have been registered with the data
 servers via TRUST_STATEID:
 
 Loosely coupled, untrusted stateid:
@@ -7964,17 +7466,13 @@ Loosely coupled, untrusted stateid:
    the same file.
 
 Tightly coupled, trusted stateid:
-:  When the metadata server has registered a client's layout
-   stateid with the data servers via TRUST_STATEID, it can revoke per-client access
-   without rotating credentials by issuing REVOKE_STATEID to each affected data server, or
-   BULK_REVOKE_STATEID when
-   revoking all stateids belonging to a single clientid4
-   across a data server.  Subsequent I/O from the revoked
-   client carrying the revoked stateid receives
-   NFS4ERR_BAD_STATEID.  This is the preferred mechanism for
-   chunked layouts because it is per-client and avoids the
-   flexible file v1 layout's limitation of fencing all clients
-   on a data file when only one needs to be revoked.
+:  Fencing a client for a file withdraws all its trusted grants for
+   that file, across identities and affected data servers. Per-grant
+   REVOKE_STATEID calls or a client-wide BULK_REVOKE_STATEID provide
+   the control specification's completion barriers, with chunk-lock
+   escrow under {{sec-tight-coupling-revocation}}. A failure confined
+   to one authorizing identity follows {{sec-tight-coupling-trust-gap}}
+   and does not revoke other identities merely to replace its token.
 
 Mixed:
 :  A metadata server MAY combine the two mechanisms when a
@@ -7991,6 +7489,11 @@ Mixed:
    tightly coupled storage device.
 
 #  New NFSv4.2 Error Values
+
+NFS4ERR_TRUST_REQUIRED is imported from
+{{I-D.haynes-nfsv4-trusted-stateids}}. Its CHUNK applicability and
+recovery are defined in {{sec-tight-coupling-trust-gap}}. The values
+defined locally follow below.
 
 ~~~ xdr
    ///
@@ -8365,20 +7868,17 @@ are defined in {{Section 15 of RFC8881}} and {{Section 11 of RFC7862}}.
 
  | Operation          | Errors |
  | ---
- | CHUNK_COMMIT       | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_INVAL, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE |
- | CHUNK_ERROR        | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT |
- | CHUNK_FINALIZE     | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_INVAL, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE |
- | CHUNK_HEADER_READ  | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_INVAL, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_PAYLOAD_LOST, NFS4ERR_REP_TOO_BIG, NFS4ERR_SERVERFAULT, NFS4ERR_STALE |
- | CHUNK_LOCK         | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_CHUNK_LOCKED, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_NO_ADOPTABLE_LOCK, NFS4ERR_SERVERFAULT |
- | CHUNK_READ         | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_PAYLOAD_LOST, NFS4ERR_PAYLOAD_NOT_ATOMIC, NFS4ERR_SERVERFAULT, NFS4ERR_STALE |
- | CHUNK_REPAIRED     | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT |
- | CHUNK_ROLLBACK     | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_NO_PREDECESSOR, NFS4ERR_SERVERFAULT |
- | CHUNK_UNLOCK       | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT |
- | CHUNK_WRITE        | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_CHUNK_GUARDED, NFS4ERR_CHUNK_LOCKED, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_IO, NFS4ERR_NOSPC, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE |
- | CHUNK_WRITE_REPAIR | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_IO, NFS4ERR_NOSPC, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE |
- | TRUST_STATEID      | NFS4_OK, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_INVAL, NFS4ERR_NOFILEHANDLE, NFS4ERR_NOTSUPP, NFS4ERR_PERM, NFS4ERR_SERVERFAULT |
- | REVOKE_STATEID     | NFS4_OK, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_INVAL, NFS4ERR_NOFILEHANDLE, NFS4ERR_NOTSUPP, NFS4ERR_PERM, NFS4ERR_SERVERFAULT |
- | BULK_REVOKE_STATEID| NFS4_OK, NFS4ERR_BADXDR, NFS4ERR_DELAY, NFS4ERR_NOTSUPP, NFS4ERR_PERM, NFS4ERR_SERVERFAULT |
+ | CHUNK_COMMIT       | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_INVAL, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_ERROR        | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_FINALIZE     | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_INVAL, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_HEADER_READ  | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_INVAL, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_PAYLOAD_LOST, NFS4ERR_REP_TOO_BIG, NFS4ERR_SERVERFAULT, NFS4ERR_STALE, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_LOCK         | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_CHUNK_LOCKED, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_NO_ADOPTABLE_LOCK, NFS4ERR_SERVERFAULT, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_READ         | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_IO, NFS4ERR_NOTSUPP, NFS4ERR_PAYLOAD_LOST, NFS4ERR_PAYLOAD_NOT_ATOMIC, NFS4ERR_SERVERFAULT, NFS4ERR_STALE, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_REPAIRED     | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_ROLLBACK     | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_NO_PREDECESSOR, NFS4ERR_SERVERFAULT, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_UNLOCK       | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_WRITE        | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_CHUNK_GUARDED, NFS4ERR_CHUNK_LOCKED, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_IO, NFS4ERR_NOSPC, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE, NFS4ERR_TRUST_REQUIRED |
+ | CHUNK_WRITE_REPAIR | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_BAD_STATEID, NFS4ERR_DELAY, NFS4ERR_FHEXPIRED, NFS4ERR_IO, NFS4ERR_NOSPC, NFS4ERR_NOTSUPP, NFS4ERR_SERVERFAULT, NFS4ERR_STALE, NFS4ERR_TRUST_REQUIRED |
  | CHUNK_ESCROW_INSTALL   | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_CHUNK_LOCKED, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_PERM, NFS4ERR_SERVERFAULT, NFS4ERR_STALE_MDS_EPOCH |
  | CHUNK_ESCROW_RELEASE   | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_PERM, NFS4ERR_SERVERFAULT, NFS4ERR_STALE_ESCROW, NFS4ERR_STALE_MDS_EPOCH |
  | CHUNK_ESCROW_ENUMERATE | NFS4_OK, NFS4ERR_ACCESS, NFS4ERR_BADXDR, NFS4ERR_INVAL, NFS4ERR_NOTSUPP, NFS4ERR_PERM, NFS4ERR_SERVERFAULT, NFS4ERR_STALE_MDS_EPOCH |
@@ -8415,6 +7915,7 @@ are defined in {{Section 18 of RFC8881}} and {{Section 15 of RFC7862}}.
  | NFS4ERR_STALE_ESCROW             | CHUNK_ESCROW_RELEASE        |
  | NFS4ERR_STALE_MDS_EPOCH          | CHUNK_ESCROW_INSTALL, CHUNK_ESCROW_RELEASE, CHUNK_ESCROW_ENUMERATE, CHUNK_ESCROW_TAKEOVER |
  | NFS4ERR_PARTIAL                  | CB_CHUNK_REPAIR             |
+ | NFS4ERR_TRUST_REQUIRED | CHUNK_COMMIT, CHUNK_ERROR, CHUNK_FINALIZE, CHUNK_HEADER_READ, CHUNK_LOCK, CHUNK_READ, CHUNK_REPAIRED, CHUNK_ROLLBACK, CHUNK_UNLOCK, CHUNK_WRITE, CHUNK_WRITE_REPAIR |
 {: #tbl-errors-and-ops title="Errors and the Operations That Use Them"}
 
 # EXCHGID4_FLAG_USE_ERASURE_DS
@@ -8751,9 +8252,9 @@ follow these rules when assigning cg_client_id (that is, when
 populating ffv2m_client_id at layout-grant time):
 
 -  Two clients holding concurrent write layouts on the same
-   file MUST receive distinct cg_client_id values.  A client
-   that holds only a read layout need not be assigned a
-   distinct value.
+   file MUST receive distinct cg_client_id values. Trusted coupling
+   additionally follows the issuer-wide client-tag rules in
+   {{sec-v2-trusted-stateids}}, including READ grants.
 
 -  The reserved sentinel CHUNK_GUARD_CLIENT_ID_NONE (0x00000000)
    MUST NOT be assigned to any client; {{sec-chunk_guard_none}}
@@ -8762,16 +8263,17 @@ populating ffv2m_client_id at layout-grant time):
 -  The reserved sentinel CHUNK_GUARD_CLIENT_ID_MDS (0xFFFFFFFF)
    MUST NOT be assigned to any client.
 
--  A cg_client_id MAY be reused by the metadata server after
-   the prior holder's layout has been fully returned (via
-   LAYOUTRETURN or revocation).  The metadata server SHOULD
+-  A trusted client tag follows the retirement and settlement
+   conditions in {{sec-v2-trusted-stateids}} before reassignment. A backend-only
+   cg_client_id MAY be reused after the prior holder's layout has
+   been fully returned or revoked under that backend's rules.  The metadata server SHOULD
    avoid reusing a cg_client_id within a single lease period
    to simplify diagnosis of stale writes.
 
--  cg_client_id values do not persist across metadata-server
-   restart.  Clients reclaiming layouts during the grace period
-   receive freshly assigned values; the protocol does not rely
-   on any pre-restart assignment surviving.
+-  After metadata server restart, trusted tags follow grant recovery
+   and withdrawal in {{sec-tight-coupling-mds-crash}}. Backend-only
+   assignments follow their backend recovery rules. Reclaim cannot
+   make an old client tag identify two concurrently authorized clients.
 
 ### Data-Server Collision Handling
 
@@ -8799,8 +8301,8 @@ contract locally:
    server MUST reject the operation with NFS4ERR_INVAL (see
    {{sec-chunk_guard_mds}}).
 
--  A cg_client_id that does not match the tsa_client_id
-   recorded for the layout stateid under which the
+-  Under trusted coupling, a cg_client_id that does not match the tsa_client_id
+   recorded for the trusted data stateid under which the
    CAS operation is issued MUST be rejected with
    NFS4ERR_BAD_STATEID.  This (stateid, client_id) binding is
    registered by the metadata server via TRUST_STATEID; an unmatched cg_client_id is
@@ -8843,7 +8345,7 @@ The metadata-server escrow owner is released only by a CHUNK_LOCK from the
 client selected via CB_CHUNK_REPAIR, carrying
 CHUNK_LOCK_FLAGS_ADOPT.  See {{sec-CHUNK_LOCK}}.
 
-Each metadata-server escrow lock carries an escrow_id4
+Each named metadata-server escrow lock carries an escrow_id4
 ({{sec-escrow_id4}}) the metadata server chose at
 CHUNK_ESCROW_INSTALL ({{sec-CHUNK_ESCROW_INSTALL}}) time
 and presents on every subsequent operation that refers
@@ -8866,6 +8368,10 @@ custody chain so that a metadata server's tuple
 records can re-associate with the reappeared escrow
 across an incarnation change (see
 {{sec-CHUNK_ESCROW_ENUMERATE}} discovery).
+
+An ordinary client lock that has never adopted a named escrow has
+no prior escrow identity. On trusted retirement it follows the
+unassigned-custody naming path in {{sec-tight-coupling-revocation}}.
 
 ## chunk_owner4 {#sec-chunk_owner4}
 
@@ -8896,9 +8402,9 @@ CHUNK_ROLLBACK) name transactions by co_cohort_id + co_client_id.
 co_client_id is the writer's layout-granted 32-bit identity, the
 same value that appears as cg_client_id in the chunk_guard4 CAS
 state (see {{sec-chunk_guard4}}).  It supports equality
-comparison (matching cohort records to lifecycle operations) and
-numeric comparison (implementing the multi-writer tiebreaker
-described in {{sec-chunk_guard4}}).
+comparison for matching cohort records to lifecycle operations.
+The CAS and rollback rules in {{sec-chunk_guard4}} determine
+multi-writer convergence.
 
 co_id is a writer-supplied opaque per-chunk identifier the client
 chooses at CHUNK_WRITE time (see {{sec-CHUNK_WRITE}}).  It is
@@ -8953,7 +8459,7 @@ CHUNK_ESCROW_TAKEOVER), in the callback that carries
 the repair instruction (CB_CHUNK_REPAIR), and in the
 CHUNK_LOCK argument variant that adopts an escrow
 lock (see {{sec-CHUNK_LOCK}}).  A conforming
-metadata server MUST choose escrow_id4 values that
+metadata server MUST choose nonzero escrow_id4 values that
 are unique across every escrow it has ever installed
 on any data server that might still recognize a
 prior installation -- sufficient uniqueness is
@@ -8965,7 +8471,12 @@ across the lifetime of the deployment.  The metadata
 server MUST NOT reuse an escrow_id4 whose lifecycle
 is not provably complete.
 
-The data server treats escrow_id4 opaquely: it
+The all-zero value is reserved. In CHUNK_ESCROW_ENUMERATE results
+it denotes unassigned custody, not an escrow identity. It cannot
+name an installation, release, callback assignment, or adoption.
+Nonzero escrow identities have no protocol-defined internal structure.
+
+The data server treats nonzero escrow_id4 values opaquely: it
 compares two escrow_id4 values for equality when
 matching a CHUNK_LOCK adoption against an
 installed escrow, or when reconciling an escrow
@@ -9418,14 +8929,6 @@ different algorithm.
    ///  OP_CHUNK_WRITE         = 87,
    ///  OP_CHUNK_WRITE_REPAIR  = 88,
    ///
-   /// /* metadata-server-to-data-server control-plane
-   ///  * operations for tight coupling
-   ///  */
-   ///
-   ///  OP_TRUST_STATEID       = 89,
-   ///  OP_REVOKE_STATEID      = 90,
-   ///  OP_BULK_REVOKE_STATEID = 91,
-   ///
    /// /* metadata-server-side escrow control-plane operations */
    ///
    ///  OP_CHUNK_ESCROW_INSTALL   = 92,
@@ -9458,10 +8961,6 @@ XDR applies these amendments at the union's extension point.
    /// case OP_CHUNK_WRITE: CHUNK_WRITE4args opchunkwrite;
    /// case OP_CHUNK_WRITE_REPAIR:
    ///     CHUNK_WRITE_REPAIR4args opchunkwriterepair;
-   /// case OP_TRUST_STATEID: TRUST_STATEID4args optruststateid;
-   /// case OP_REVOKE_STATEID: REVOKE_STATEID4args oprevokestateid;
-   /// case OP_BULK_REVOKE_STATEID:
-   ///     BULK_REVOKE_STATEID4args opbulkrevokestateid;
    /// case OP_CHUNK_ESCROW_INSTALL:
    ///     CHUNK_ESCROW_INSTALL4args opchunkescrowinstall;
    /// case OP_CHUNK_ESCROW_RELEASE:
@@ -9489,10 +8988,6 @@ XDR applies these amendments at the union's extension point.
    /// case OP_CHUNK_WRITE: CHUNK_WRITE4res opchunkwrite;
    /// case OP_CHUNK_WRITE_REPAIR:
    ///     CHUNK_WRITE_REPAIR4res opchunkwriterepair;
-   /// case OP_TRUST_STATEID: TRUST_STATEID4res optruststateid;
-   /// case OP_REVOKE_STATEID: REVOKE_STATEID4res oprevokestateid;
-   /// case OP_BULK_REVOKE_STATEID:
-   ///     BULK_REVOKE_STATEID4res opbulkrevokestateid;
    /// case OP_CHUNK_ESCROW_INSTALL:
    ///     CHUNK_ESCROW_INSTALL4res opchunkescrowinstall;
    /// case OP_CHUNK_ESCROW_RELEASE:
@@ -9518,41 +9013,19 @@ loose- or tight coupling deployment; the tight coupling section
 is cited for its description of the session itself, not to
 restrict availability to the tight coupling profile.
 
-All CHUNK operations MUST be issued under an active flexible
-file v2 layout obtained via LAYOUTGET against the metadata
-server.  Because encodings that use CHUNK operations require
-tight coupling (see the three constraints in
-{{sec-ff_device_addr4}}), the presented stateid is a
-metadata-server-registered layout stateid, and the data server
-MUST validate it against the registration its control protocol
-gives it.  Under trusted stateid tight coupling that
-registration is the per-file trust table, and a stateid not
-present in the trust table MUST be rejected with
-NFS4ERR_BAD_STATEID per {{sec-TRUST_STATEID}}.  A data server
-whose deployment uses a back-end control protocol instead
-(FFV2_COUPLING_TIGHTLY_COUPLED without
-FFV2_COUPLING_TRUSTED_STATEID) holds no trust table; it
-validates the stateid against that protocol's registration and
-MUST reject an unregistered stateid with the same error.  This
-document does not specify that protocol.  The anonymous
-stateid is reserved for PASSTHROUGH mirrors under loose coupling
-({{sec-encoding-negotiation}}) and MUST NOT appear on a CHUNK
-operation; a data server receiving a CHUNK operation with the
-anonymous stateid MUST reject it with NFS4ERR_BAD_STATEID.
+All client CHUNK operations require an active flexible file v2
+layout and its selected filehandle/data-stateid pair. Trusted entry
+admission and recovery follow {{sec-tight-coupling-trust-gap}};
+authorization-state loss can return NFS4ERR_TRUST_REQUIRED before
+any operation side effect. Known invalid, expired, or revoked grants
+return NFS4ERR_BAD_STATEID. Backend-only entries use their backend
+registration and failure rules.
 
-The chunk envelope's safety properties (atomicity via
-chunk_guard4 CAS, integrity via checksum, lock continuity across
-revocation) depend on metadata-server coordination of layout
-grants, guard generation, and lock escrow.  A client that
-issues CHUNK operations without an active chunked-encoding
-layout has no chunked-layout stateid to present; whatever
-stateid it does send (anonymous, open, lock, forged, expired)
-is rejected by the data server's normal stateid validation
-per {{Section 8.2 of RFC8881}}, typically with NFS4ERR_BAD_STATEID
-(or NFS4ERR_STALE_STATEID or NFS4ERR_OLD_STATEID as
-appropriate).  See {{sec-system-model-chunk-not-block}} for the
-distinction between the CHUNK operations and a generic block I/O
-interface.
+The chunk envelope's atomicity, integrity, and lock-continuity rules
+operate within the selected control model's authorization. A missing
+registration is not evidence that a caller previously held a valid
+grant. {{sec-system-model-chunk-not-block}} distinguishes CHUNK
+operations from a generic block I/O interface.
 
    | Operation              | Number | Target Server     | Description |
    | ---
@@ -9778,25 +9251,12 @@ ccr_status:
    status returns a non-OK code only when the request
    could not be evaluated at all.
 
-Like CHUNK_READ and CHUNK_WRITE, CHUNK_COMMIT carries an explicit
-layout stateid in cca_stateid.  The data server authorizes
-CHUNK_COMMIT by validating cca_stateid against the file
-identified by the current filehandle: cca_stateid MUST be
-the layout stateid the metadata server issued to the
-caller for the current filehandle, or the special anonymous
-stateid (see below).  Under trusted stateid tight coupling
-({{sec-TRUST_STATEID}}), the data server rejects
-CHUNK_COMMIT with NFS4ERR_BAD_STATEID unless cca_stateid
-is present in the data server's trust table for the
-current filehandle.  The explicit field ensures that a
-CHUNK_COMMIT in its own standalone compound (typical for
-recovery and pipelined lifecycle operations) carries the
-authorization the data server needs without depending on
-any prior operation's implicit state.  Passing the special
-anonymous stateid is permitted only when the underlying
-security regime authorizes an unattributed writer (that is,
-when tight coupling is not in force and the deployment's
-access-control policy permits it).
+A client presents the selected file-info pair's data authorization
+stateid in cca_stateid. Admission for CHUNK_COMMIT, including principal,
+mode, and missing-registration errors, follows
+{{sec-tight-coupling-trust-gap}} for trusted entries and the selected
+backend protocol for backend-only entries. This explicit field also
+supplies authorization when the operation is sent in its own compound.
 
 If the current filehandle is not an ordinary file, an
 error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
@@ -9928,20 +9388,26 @@ follows the lock without gaps in which a non-owner could race.
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  every named chunk transitioned to COMMITTED.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to commit on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_DELAY:
 :  the data server is temporarily unable to process
@@ -10016,11 +9482,9 @@ chunks before issuing LAYOUTERROR to the metadata server.
 The client provides:
 
 cea_stateid:
-:  the layout stateid the metadata server granted for
-   this file.  Under trusted stateid tight coupling
-   ({{sec-TRUST_STATEID}}), this stateid MUST be in the
-   data server's trust table; otherwise the data server
-   rejects the operation with NFS4ERR_BAD_STATEID.
+:  the data authorization stateid the metadata server granted for
+   this file.  For trusted coupling, admission and
+   missing-registration errors follow {{sec-tight-coupling-trust-gap}}.
 
 cea_offset:
 :  starting chunk index of the affected range (not a byte
@@ -10072,20 +9536,26 @@ per {{sec-ops-client}}).
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the client's chunk error report has been recorded.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to report errors on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_INVAL:
 :  the reported chunk range or error code was not
@@ -10251,24 +9721,12 @@ be rolled back via CHUNK_ROLLBACK,
 which returns the chunk to the EMPTY state (or to the
 prior COMMITTED generation, if one exists).
 
-Like CHUNK_COMMIT, CHUNK_FINALIZE
-carries an explicit layout stateid in cfa_stateid.  The
-data server authorizes CHUNK_FINALIZE by validating
-cfa_stateid against the file identified by the current
-filehandle: cfa_stateid MUST be the layout stateid the
-metadata server issued to the caller for the current
-filehandle, or the special anonymous stateid (see below).
-Under trusted stateid tight coupling
-({{sec-TRUST_STATEID}}), the data server rejects
-CHUNK_FINALIZE with NFS4ERR_BAD_STATEID unless
-cfa_stateid is present in the data server's trust table
-for the current filehandle.  The explicit field ensures
-that a CHUNK_FINALIZE in its own standalone compound
-(typical for pipelined and recovery cases) carries the
-authorization the data server needs.  Passing the
-special anonymous stateid is permitted only when the
-underlying security regime authorizes an unattributed
-writer.
+A client presents the selected file-info pair's data authorization
+stateid in cfa_stateid. Admission for CHUNK_FINALIZE, including principal,
+mode, and missing-registration errors, follows
+{{sec-tight-coupling-trust-gap}} for trusted entries and the selected
+backend protocol for backend-only entries. This explicit field also
+supplies authorization when the operation is sent in its own compound.
 
 If the current filehandle is not an ordinary file, an
 error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
@@ -10278,21 +9736,27 @@ per {{sec-ops-client}}).
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  every named chunk transitioned from PENDING to
    FINALIZED.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to finalize on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_DELAY:
 :  the data server is temporarily unable to process
@@ -10412,11 +9876,9 @@ recoverable from a byte-offset query.
 The client provides:
 
 chra_stateid:
-:  the layout stateid the metadata server granted for
-   this file.  Under trusted stateid tight coupling
-   ({{sec-TRUST_STATEID}}), this stateid MUST be in the
-   data server's trust table; otherwise the data server
-   rejects the operation with NFS4ERR_BAD_STATEID.
+:  the data authorization stateid the metadata server granted for
+   this file.  For trusted coupling, admission and
+   missing-registration errors follow {{sec-tight-coupling-trust-gap}}.
 
 chra_offset:
 :  starting chunk index of the range to inspect (not a
@@ -10694,20 +10156,26 @@ chunk_owner4 to the inspector.
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the chunk headers have been returned.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to read chunk headers on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_DELAY:
 :  the data server is temporarily unable to process
@@ -10804,11 +10272,9 @@ actor via CHUNK_LOCK_FLAGS_ADOPT.
 The client provides:
 
 cla_stateid:
-:  the layout stateid the metadata server granted for
-   this file.  Under trusted stateid tight coupling
-   ({{sec-TRUST_STATEID}}), this stateid MUST be in the
-   data server's trust table; otherwise the data server
-   rejects the operation with NFS4ERR_BAD_STATEID.
+:  the data authorization stateid the metadata server granted for
+   this file.  For trusted coupling, admission and
+   missing-registration errors follow {{sec-tight-coupling-trust-gap}}.
 
 cla_offset:
 :  starting chunk index of the lock range (not a byte
@@ -10855,7 +10321,9 @@ cla_adopt:
    does not carry CHUNK_LOCK_FLAGS_ADOPT, cla_adopt
    MUST be the FALSE arm.  The two conditions
    (bit-flag value and discriminant value) MUST agree;
-   a mismatch is rejected with NFS4ERR_INVAL.
+   a mismatch is rejected with NFS4ERR_INVAL. A TRUE arm containing
+   an all-zero cla_escrow_id MUST also fail with NFS4ERR_INVAL;
+   unassigned custody must first be named by the metadata server.
 
 The CHUNK_LOCK result returns:
 
@@ -10869,12 +10337,10 @@ clr_owner (NFS4ERR_CHUNK_LOCKED case only):
 :  the chunk_owner4 of the current lock holder, so the
    caller can identify the blocking writer.
 
-The lock is released by CHUNK_UNLOCK or implicitly when the holder's
-lease expires; on lease expiry without explicit
-release, the data server transitions the lock to the
-metadata-server escrow owner if the metadata server has revoked
-the holder's stateid via REVOKE_STATEID, per the lock-continuity-across-revocation
-invariant in
+The lock is released by CHUNK_UNLOCK. Under trusted coupling,
+expiry or withdrawal preserves it in metadata server escrow under
+{{sec-tight-coupling-revocation}}. Backend-only coupling follows its
+control protocol while preserving the lock-continuity invariant in
 {{sec-system-model-consistency}}.
 
 If the current filehandle is not an ordinary file, an
@@ -10906,10 +10372,13 @@ server that receives CHUNK_LOCK with the ADOPT flag from a client
 that has not been so designated MAY reject the operation with
 NFS4ERR_ACCESS.  Because CHUNK_LOCK is a CHUNK operation and
 encodings that use CHUNK operations require tight coupling
-({{sec-ff_device_addr4}}), the metadata server notifies the data
-server of the ADOPT designation via the control protocol (e.g.,
-TRUST_STATEID with the new client's stateid or a similar
-facility); no loose coupling ADOPT path exists.
+({{sec-ff_device_addr4}}), the metadata server coordinates the ADOPT designation and escrow identity through
+the repair protocol. TRUST_STATEID registers data authorization; it
+does not carry a repair designation. A data server requiring an
+additional authenticated actor-designation mapping obtains it through
+its backend control protocol. The grant alone cannot substitute for
+that mapping or the escrow checks below; no loose coupling ADOPT path
+exists.
 
 The current lock holder at the moment of ADOPT MAY be:
 
@@ -10965,20 +10434,26 @@ present cla_owner as their chunk_owner4.
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the requested chunk range has been locked.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to lock chunks on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_CHUNK_LOCKED:
 :  one or more chunks in the requested
@@ -11196,26 +10671,12 @@ is opaque per {{sec-chunk_owner4}}, the reconstructing
 client MUST NOT derive positional information from the
 chunk_owner4 values themselves.
 
-Except when special stateids are used, the cra_stateid
-value represents a layout stateid returned by a prior
-LAYOUTGET against the metadata server (see {{Section 18.43 of
-RFC8881}}).  The data server uses cra_stateid to verify that the
-client holds a valid layout that authorizes reading this file.  Under
-trusted stateid tight coupling ({{sec-TRUST_STATEID}}), the data
-server additionally checks that the metadata server has registered the
-stateid via TRUST_STATEID; an unregistered stateid (other than a
-special stateid) returns NFS4ERR_BAD_STATEID.
-
-For a CHUNK_READ with a cra_stateid value of all bits
-equal to zero, the data server MAY allow the CHUNK_READ
-to be serviced subject to the chunk-lock state recorded in
-cr_locked.  For a CHUNK_READ with a cra_stateid value of
-all bits equal to one, the data server MAY allow CHUNK_READ
-to bypass lock-state reporting at the data server.  These
-special-stateid behaviors mirror the corresponding READ
-semantics in {{RFC8881}} adapted to the chunk-locking
-model ({{sec-CHUNK_LOCK}}) rather than the byte range
-locking model of {{Section 12. of RFC8881}}
+A client presents the selected file-info pair's data authorization
+stateid in cra_stateid. Admission for CHUNK_READ, including principal,
+mode, and missing-registration errors, follows
+{{sec-tight-coupling-trust-gap}} for trusted entries and the selected
+backend protocol for backend-only entries. This explicit field also
+supplies authorization when the operation is sent in its own compound.
 
 If the current filehandle is not an ordinary file, an
 error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
@@ -11280,20 +10741,26 @@ synthetic zero-filled payload.
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the requested chunks have been returned.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to read this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_DELAY:
 :  the data server is temporarily unable to process
@@ -11374,11 +10841,9 @@ ordinary reads during the repair window.
 The client provides:
 
 cra_stateid:
-:  the layout stateid the metadata server granted to the
-   repair actor.  Under trusted stateid tight coupling
-   ({{sec-TRUST_STATEID}}), this stateid MUST be in the
-   data server's trust table; otherwise the data server
-   rejects the operation with NFS4ERR_BAD_STATEID.
+:  the data authorization stateid the metadata server granted to the
+   repair actor.  For trusted coupling, admission and
+   missing-registration errors follow {{sec-tight-coupling-trust-gap}}.
 
 cra_offset:
 :  starting chunk index of the repaired range (not a byte
@@ -11428,20 +10893,26 @@ per {{sec-ops-client}}).
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the repair confirmation has been recorded.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to confirm repair on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_INVAL:
 :  the chunks named were not in an errored state,
@@ -11758,24 +11229,12 @@ rejected with NFS4ERR_INVAL regardless of case.
 
 #### Stateid and Authorization
 
-Like CHUNK_COMMIT, CHUNK_ROLLBACK
-carries an explicit layout stateid in cra_stateid.  The
-data server authorizes CHUNK_ROLLBACK by validating
-cra_stateid against the file identified by the current
-filehandle: cra_stateid MUST be the layout stateid the
-metadata server issued to the caller for the current
-filehandle, or the special anonymous stateid (see below).
-Under trusted stateid tight coupling
-({{sec-TRUST_STATEID}}), the data server rejects
-CHUNK_ROLLBACK with NFS4ERR_BAD_STATEID unless
-cra_stateid is present in the data server's trust table
-for the current filehandle.  The explicit field ensures
-that a CHUNK_ROLLBACK in its own standalone compound
-(typical for retry after a failed CHUNK_WRITE cohort)
-carries the authorization the data server needs.
-Passing the special anonymous stateid is permitted only
-when the underlying security regime authorizes an
-unattributed writer.
+A client presents the selected file-info pair's data authorization
+stateid in cra_stateid. Admission for CHUNK_ROLLBACK, including principal,
+mode, and missing-registration errors, follows
+{{sec-tight-coupling-trust-gap}} for trusted entries and the selected
+backend protocol for backend-only entries. This explicit field also
+supplies authorization when the operation is sent in its own compound.
 
 If the current filehandle is not an ordinary file, an
 error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
@@ -11848,20 +11307,26 @@ their targets under the same three predicates.
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the named chunks have been rolled back.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to roll back chunks on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_INVAL:
 :  arguments named chunks not eligible for rollback
@@ -11921,11 +11386,9 @@ acquired the lock rather than against an open / lock stateid.
 The client provides:
 
 cua_stateid:
-:  the layout stateid the metadata server granted for
-   this file.  Under trusted stateid tight coupling
-   ({{sec-TRUST_STATEID}}), this stateid MUST be in the
-   data server's trust table; otherwise the data server
-   rejects the operation with NFS4ERR_BAD_STATEID.
+:  the data authorization stateid the metadata server granted for
+   this file.  For trusted coupling, admission and
+   missing-registration errors follow {{sec-tight-coupling-trust-gap}}.
 
 cua_offset:
 :  starting chunk index of the range to unlock (not a
@@ -11966,14 +11429,12 @@ lock in place.
 
 A client SHOULD issue CHUNK_UNLOCK promptly after
 completing the write, write-repair, or commit sequence
-that the lock guarded.  Locks not explicitly released
-are released implicitly when the holder's lease expires;
-if the metadata server has revoked the holder's stateid
-via REVOKE_STATEID before the
-lease lapses, the lock transitions to the metadata-server escrow
-owner per the lock-continuity invariant in
-{{sec-system-model-consistency}} rather than being
-released outright.
+that the lock guarded. Under trusted coupling, locks not explicitly
+released remain in continuous custody through expiry or withdrawal
+under {{sec-tight-coupling-revocation}}. Backend-only coupling follows
+its control protocol while preserving
+{{sec-system-model-consistency}}. Trusted expiry does not release a
+held lock merely because REVOKE_STATEID has not arrived.
 
 If the current filehandle is not an ordinary file, an
 error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
@@ -11983,21 +11444,27 @@ per {{sec-ops-client}}).
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the named chunks have been unlocked, or no lock was
    held (idempotent).
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to unlock chunks on this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_INVAL:
 :  arguments named chunks not in a locked state
@@ -12114,14 +11581,14 @@ tight coupling ({{sec-ff_device_addr4}}), the data server
 always has an authoritative binding for this identity, from
 the control protocol in use.  Under trusted stateid tight
 coupling the metadata server registers it via tsa_client_id in
-TRUST_STATEID alongside the layout stateid, and the data server
+TRUST_STATEID alongside the data authorization stateid, and the data server
 MUST compare cwa_client_id against the tsa_client_id recorded
-in its trust table for the presented layout stateid.  A data
+in its trust table for the presented data authorization stateid.  A data
 server whose deployment uses a back-end control protocol
 instead (FFV2_COUPLING_TIGHTLY_COUPLED without
 FFV2_COUPLING_TRUSTED_STATEID) MUST compare cwa_client_id
 against the identity that protocol bound to the presented
-layout stateid.  Either way the data server MUST reject a
+data authorization stateid.  Either way the data server MUST reject a
 mismatch with NFS4ERR_BAD_STATEID: a client that presents a
 cwa_client_id
 different from its layout's ffv2m_client_id is spoofing
@@ -12252,26 +11719,12 @@ cwr_owners:
    returned entry -- the per-chunk distinction is carried
    entirely by the co_id.
 
-Except when special stateids are used, cwa_stateid
-represents a layout stateid returned by a prior LAYOUTGET
-against the metadata server (see {{Section 18.43 of RFC8881}}) that
-authorizes write access to this file. Under trusted stateid tight
-coupling ({{sec-TRUST_STATEID}}), the data server additionally checks
-that the metadata server has registered the stateid via TRUST_STATEID;
-an unregistered stateid (other than a special stateid) returns
-NFS4ERR_BAD_STATEID.
-
-For a CHUNK_WRITE with a cwa_stateid value of all bits
-equal to zero, the data server MAY allow the CHUNK_WRITE
-to be serviced subject to any CHUNK_LOCK currently held
-on the target chunks.  For a CHUNK_WRITE with a
-cwa_stateid value of all bits equal to one, the data
-server MAY allow CHUNK_WRITE to bypass lock-state
-checking at the data server.  These special-stateid
-behaviors mirror the corresponding WRITE semantics in
-{{RFC8881}} adapted to the chunk-locking model
-({{sec-CHUNK_LOCK}}) rather than the byte range locking
-model of {{Section 12. of RFC8881}}
+A client presents the selected file-info pair's data authorization
+stateid in cwa_stateid. Admission for CHUNK_WRITE, including principal,
+mode, and missing-registration errors, follows
+{{sec-tight-coupling-trust-gap}} for trusted entries and the selected
+backend protocol for backend-only entries. This explicit field also
+supplies authorization when the operation is sent in its own compound.
 
 If the current filehandle is not an ordinary file, an
 error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
@@ -12429,21 +11882,27 @@ data-server-level locking beyond the per-chunk scope.
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the chunks have been written and are in the PENDING
    state.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to write to this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_CHUNK_GUARDED:
 :  the chunk_guard4 condition supplied by
@@ -12605,11 +12064,9 @@ path) and no cwa_guard field (the guard CAS is bypassed
 by construction):
 
 cwra_stateid:
-:  the layout stateid the metadata server granted to the
-   repair actor.  Under trusted stateid tight coupling
-   ({{sec-TRUST_STATEID}}), this stateid MUST be in the
-   data server's trust table; otherwise the data server
-   rejects the operation with NFS4ERR_BAD_STATEID.
+:  the data authorization stateid the metadata server granted to the
+   repair actor.  For trusted coupling, admission and
+   missing-registration errors follow {{sec-tight-coupling-trust-gap}}.
 
 cwra_offset:
 :  starting chunk index in the file (not a byte offset).
@@ -12719,20 +12176,26 @@ per {{sec-ops-client}}).
 
 ### RESPONSE CODES
 
+NFS4ERR_TRUST_REQUIRED:
+:  Missing registration after authorization-state loss under the
+   trusted binding. No array member or data side effect was processed;
+   see {{sec-tight-coupling-trust-gap}}.
+
 NFS4_OK:
 :  the repair-write succeeded.
 
 NFS4ERR_ACCESS:
-:  the layout stateid or credentials are not
+:  the data authorization stateid or credentials are not
    permitted to write repair data to this file.
 
 NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_BAD_STATEID:
-:  no active layout stateid for this file (or, in trusted stateid
-   tight coupling, the stateid is not in the trust table).  See
-   {{sec-new-ops}}.
+:  Invalid, expired, or revoked data authorization, or another
+   invalid stateid under the selected control model. Missing
+   registration after state loss follows the separate
+   NFS4ERR_TRUST_REQUIRED rule above.
 
 NFS4ERR_DELAY:
 :  the data server is temporarily unable to process
@@ -12760,514 +12223,28 @@ NFS4ERR_STALE:
 :  the current filehandle no longer identifies a
    valid file.
 
-## Operation 89: TRUST_STATEID - Register Layout Stateid on Data Server {#sec-TRUST_STATEID}
+## Imported Trusted Stateid Operations {#sec-imported-trust-ops}
 
-### ARGUMENTS
+{{I-D.haynes-nfsv4-trusted-stateids}} is the sole definition of
+operations 89-91, their arguments, results, and response codes.
+The enum and dispatch amendments from that document are applied
+alongside this document's amendments when assembling NFSv4.2 XDR.
 
-~~~ xdr
-   /// struct TRUST_STATEID4args {
-   ///     /* CURRENT_FH: file */
-   ///     stateid4        tsa_layout_stateid;
-   ///     clientid4       tsa_pnfs_clientid;
-   ///     uint32_t        tsa_client_id;
-   ///     layoutiomode4   tsa_iomode;
-   ///     nfstime4        tsa_expire;
-   ///     utf8str_cs      tsa_principal;
-   /// };
-~~~
-{: #fig-TRUST_STATEID4args title="XDR for TRUST_STATEID4args" }
+### TRUST_STATEID {#sec-TRUST_STATEID}
 
-### RESULTS
+Operation 89 registers authorization under
+{{sec-tight-coupling-control}}. It does not assign the layout-control
+stateid or authorize a different principal on renewal.
 
-~~~ xdr
-   /// union TRUST_STATEID4res switch (nfsstat4 tsr_status) {
-   ///     case NFS4_OK:
-   ///         void;
-   ///     default:
-   ///         void;
-   /// };
-~~~
-{: #fig-TRUST_STATEID4res title="XDR for TRUST_STATEID4res" }
+### REVOKE_STATEID {#sec-REVOKE_STATEID}
 
-### DESCRIPTION
+Operation 90 withdraws one grant. The additional chunk-lock escrow
+requirements are defined in {{sec-tight-coupling-revocation}}.
 
-TRUST_STATEID registers a layout stateid with the data
-server so that subsequent CHUNK operations presenting that
-stateid can be validated against the data server's per-file
-trust table.  The registration binds the stateid to both the
-NFSv4 clientid4 whose layout is being authorized
-(tsa_pnfs_clientid) and the ffv2m_client_id (tsa_client_id)
-assigned to that client in the layout.  The data server keeps
-those identities distinct from the metadata-server identity
-that owns the control session and uses tsa_client_id to authorize
-cwa_client_id on CHUNK_WRITE and cg_client_id in any
-chunk_guard4 CAS ({{sec-chunk_guard4}}).  A mismatch is rejected
-with NFS4ERR_BAD_STATEID.  TRUST_STATEID is the mechanism by which
-tight coupling (see {{sec-tight-coupling-control}}) is established
-between the metadata server and the data server for a particular
-layout.
+### BULK_REVOKE_STATEID {#sec-BULK_REVOKE_STATEID}
 
-TRUST_STATEID has no analog in {{RFC8881}}: pNFS layouts in
-{{RFC8881}} do not register the layout stateid with data
-servers; data servers in the loose coupling model trust the
-synthetic uid/gid the metadata server inserts on each I/O
-({{sec-Fencing-Clients}}).  TRUST_STATEID is the new
-metadata-server-to-data-server control-plane operation
-that replaces synthetic-uid
-fencing with per-client stateid-table validation for
-deployments that opt into tight coupling.
-
-TRUST_STATEID is a metadata-server-to-data-server operation;
-pNFS clients MUST NOT send it.  The data server rejects any
-TRUST_STATEID received on a session whose owning client did
-not present EXCHGID4_FLAG_USE_PNFS_MDS at EXCHANGE_ID with
-NFS4ERR_PERM.  The flag is self-declared, so this wire-level
-check is a hint, not authentication; the deployment-level
-requirement -- that only entities considered legitimate
-metadata servers can establish such a session -- is stated in
-{{sec-tight-coupling-control-session}}.  TRUST_STATEID
-operates on the current filehandle; a PUTFH naming the data
-server's file MUST precede it in the same compound (except in
-the capability probe case, where the current filehandle is
-the root).
-
-The metadata server provides:
-
-tsa_layout_stateid:
-:  the stateid the metadata server issued in the
-   LAYOUTGET that produced this layout.  MUST NOT be a
-   special stateid (anonymous, invalid, read-bypass, or
-   current).  The sole exception is the capability probe
-   described in {{sec-tight-coupling-probe}}: when the
-   metadata server sends TRUST_STATEID with
-   tsa_layout_stateid set to the anonymous stateid
-   against the root filehandle, the data server MUST
-   reject the request with NFS4ERR_INVAL -- that
-   rejection is the positive response to the probe.
-
-tsa_pnfs_clientid:
-:  the NFSv4 clientid4 of the pNFS client whose layout stateid
-   is being registered.  The data server records this value
-   separately from the metadata-server clientid4 that owns the
-   control session.  BULK_REVOKE_STATEID uses its brsa_clientid
-   argument to match this target identity; a zero brsa_clientid
-   selects all target clients belonging to the issuing metadata
-   server.  For a normal registration this field MUST be non-zero;
-   in the capability probe it MUST be zero.
-
-tsa_client_id:
-:  the ffv2m_client_id ({{sec-ffv2-mirror4}}) the
-   metadata server assigned to the client in the
-   layout that produced tsa_layout_stateid.  The data
-   server records tsa_client_id alongside
-   tsa_layout_stateid in the trust-table entry and
-   uses it as the authoritative writer identity for
-   subsequent CHUNK operations: cwa_client_id on
-   CHUNK_WRITE MUST equal the
-   trust-table's tsa_client_id, and cg_client_id in
-   any chunk_guard4 CAS submitted with the same
-   stateid MUST also match.  A mismatch MUST be
-   rejected with NFS4ERR_BAD_STATEID.  In the
-   capability probe the metadata server SHOULD set
-   tsa_client_id to zero (which is the reserved
-   CHUNK_GUARD_CLIENT_ID_NONE, see
-   {{sec-chunk_guard_none}}); the data server's
-   NFS4ERR_INVAL response to the probe is unaffected
-   by the field's value.
-
-tsa_iomode:
-:  the iomode of the layout (LAYOUTIOMODE4_READ or
-   LAYOUTIOMODE4_RW).  The data server MAY enforce this
-   against the CHUNK operation presented later: a
-   READ-iomode trust entry does not authorize
-   CHUNK_WRITE.
-
-tsa_expire:
-:  the absolute time at which the trust entry becomes
-   invalid if not renewed; see
-   {{sec-tight-coupling-lease}} for the clock-synchronization
-   assumption and lease-computation rule.  The data server
-   MUST reject a TRUST_STATEID whose tsa_expire has
-   tv_nseconds >= 10^9 with NFS4ERR_INVAL.
-
-tsa_principal:
-:  the client's authenticated identity as verified by
-   the metadata server at LAYOUTGET time.  For
-   RPCSEC_GSS clients this is the GSS display name
-   (e.g., "alice@REALM").  For AUTH_SYS and TLS
-   clients, tsa_principal MUST be the empty string,
-   indicating that no principal binding is enforced on
-   subsequent CHUNK operations.  See
-   {{sec-tight-coupling-principal}}.
-
-If a trust entry already exists for the same
-tsa_layout_stateid on the same current filehandle and with the
-same issuer, target, and writer identities, TRUST_STATEID
-atomically updates tsa_expire and tsa_principal; this is the
-renewal path (see
-{{sec-tight-coupling-lease}}).
-
-At registration time the data server tags the new trust
-entry with the identity of the metadata server, derived
-from the clientid4 of the owning client of the control
-session on which TRUST_STATEID arrived.  This issuer tag and
-tsa_pnfs_clientid are distinct fields.  REVOKE_STATEID
-matches the issuer tag together with the current filehandle
-and stateid; BULK_REVOKE_STATEID matches the issuer tag and
-its brsa_clientid target.  In a multi-metadata-server
-deployment sharing a single data server, each metadata server
-registers and revokes only its own entries; neither identity is
-inferred from or folded into tsa_client_id.
-
-TRUST_STATEID returns only a top-level status; there is
-no result body beyond the nfsstat4 discriminant.
-
-If the current filehandle is not an ordinary file
-(except in the capability-probe case, where the current
-filehandle is the root and the operation is expected to
-be rejected with NFS4ERR_INVAL), an error MUST be
-returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
-NFS4ERR_WRONG_TYPE for non-regular; NFS4ERR_NOTSUPP if
-the file is a regular file but not a chunked data file,
-per {{sec-ops-client}}).
-
-### RESPONSE CODES
-
-NFS4_OK:
-:  the trust entry is registered (or updated).
-
-NFS4ERR_BADXDR:
-:  arguments could not be decoded.
-
-NFS4ERR_BAD_STATEID:
-:  tsa_layout_stateid was a special stateid
-   other than the anonymous stateid on the root filehandle.
-
-NFS4ERR_DELAY:
-:  the data server is temporarily unable to process
-   the request; the metadata server SHOULD retry.
-
-NFS4ERR_INVAL:
-:  tsa_layout_stateid was the anonymous stateid
-   and the current filehandle is not the root filehandle;
-   tsa_expire is malformed; or the current filehandle is a
-   directory (except in the capability-probe case).
-
-NFS4ERR_NOFILEHANDLE:
-:  no current filehandle is set.
-
-NFS4ERR_NOTSUPP:
-:  the data server does not implement
-   TRUST_STATEID.  This is the capability-probe response (see
-   {{sec-tight-coupling-probe}}).
-
-NFS4ERR_PERM:
-:  the request arrived on a session whose owning
-   client did not present EXCHGID4_FLAG_USE_PNFS_MDS.
-
-NFS4ERR_SERVERFAULT:
-:  the data server failed while processing
-   the request.
-
-## Operation 90: REVOKE_STATEID - Revoke Registered Stateid on Data Server {#sec-REVOKE_STATEID}
-
-### ARGUMENTS
-
-~~~ xdr
-   /// struct REVOKE_STATEID4args {
-   ///     /* CURRENT_FH: file */
-   ///     stateid4        rsa_layout_stateid;
-   /// };
-~~~
-{: #fig-REVOKE_STATEID4args title="XDR for REVOKE_STATEID4args" }
-
-### RESULTS
-
-~~~ xdr
-   /// union REVOKE_STATEID4res switch (nfsstat4 rsr_status) {
-   ///     case NFS4_OK:
-   ///         void;
-   ///     default:
-   ///         void;
-   /// };
-~~~
-{: #fig-REVOKE_STATEID4res title="XDR for REVOKE_STATEID4res" }
-
-### DESCRIPTION
-
-REVOKE_STATEID invalidates a single trust entry on the
-data server.  Subsequent CHUNK operations that present
-the revoked stateid MUST fail with NFS4ERR_BAD_STATEID.
-REVOKE_STATEID is the per-file revoke counterpart to
-TRUST_STATEID -- registration and
-revocation form the matched pair that drives the per-file
-trust table for a tightly coupled deployment.
-
-REVOKE_STATEID has no analog in {{RFC8881}}.  {{RFC8881}}
-revokes pNFS layouts via LAYOUTRETURN with a special
-all-files marker or via implicit lease expiry;
-REVOKE_STATEID is the new metadata-server-to-data-server operation
-that lets the metadata server force per-client invalidation at the
-data
-server without waiting for tsa_expire and without
-unsetting other clients' trust entries.
-
-REVOKE_STATEID is a metadata-server-to-data-server operation;
-pNFS clients MUST NOT send it.  The data server rejects any
-REVOKE_STATEID received on a session whose owning client did
-not present EXCHGID4_FLAG_USE_PNFS_MDS at EXCHANGE_ID with
-NFS4ERR_PERM.  The flag is self-declared, so this wire-level
-check is a hint, not authentication; the deployment-level
-requirement is stated in
-{{sec-tight-coupling-control-session}}.  REVOKE_STATEID
-operates on the current filehandle; a PUTFH naming the data
-server's file MUST precede it in the same compound.
-
-The metadata server provides:
-
-rsa_layout_stateid:
-:  the stateid to revoke.  Together with the current
-   filehandle this identifies the trust entry to remove.
-   MUST NOT be a special stateid; the anonymous stateid
-   is rejected with NFS4ERR_INVAL and other special
-   stateids with NFS4ERR_BAD_STATEID.
-
-The metadata server calls REVOKE_STATEID in any of the
-following situations:
-
-CB_LAYOUTRECALL timeout:
-
-: the client did not return the layout within the recall
-  timeout.  REVOKE_STATEID terminates the client's ability
-  to issue further I/O to the data server without waiting
-  for tsa_expire.
-
-LAYOUTERROR with NFS4ERR_ACCESS or NFS4ERR_PERM:
-
-: the data server rejected the client's I/O; the trust entry
-  is stale and must be removed.  This mirrors the fencing
-  case in the loose-coupled model ({{sec-Fencing-Clients}}).
-
-Explicit LAYOUTRETURN:
-
-: the client returned the layout cleanly.  The metadata
-  server MAY issue REVOKE_STATEID at this time or MAY rely
-  on tsa_expire; either is correct.
-
-In-flight CHUNK operations that arrived before
-REVOKE_STATEID completes MAY be allowed to finish.  The
-data server MUST NOT process new CHUNK operations
-presenting rsa_layout_stateid after REVOKE_STATEID
-returns.
-
-Lock state (see {{sec-CHUNK_LOCK}}) held by the revoked
-stateid is NOT released as part of REVOKE_STATEID; the
-data server MUST transfer each held lock to the
-metadata-server escrow owner (see {{sec-chunk_guard_mds}}).
-Dropping a chunk lock during revocation would permit a
-write hole and is prohibited; the repair coordination
-sequence in {{sec-repair-selection}} assumes that locks
-held by a revoked writer remain held until a repair
-client adopts them via CHUNK_LOCK with
-CHUNK_LOCK_FLAGS_ADOPT.
-
-REVOKE_STATEID is scoped to the issuing metadata
-server's entries (see the tagging rule in
-{{sec-TRUST_STATEID}}).  The data server MUST NOT
-remove an entry that was registered by a different
-metadata server, even if rsa_layout_stateid happens to
-match.  In a multi-metadata-server deployment, one
-metadata server therefore cannot revoke another
-metadata server's entries.
-
-REVOKE_STATEID is idempotent: revoking a stateid that
-has no matching trust entry (either no entry exists, or
-the entry was registered by a different metadata
-server) returns NFS4_OK.  The metadata server therefore
-does not need to track precisely which entries are
-currently live on which data server in order to revoke
-safely.
-
-REVOKE_STATEID returns only a top-level status; there
-is no result body beyond the nfsstat4 discriminant.
-
-If the current filehandle is not an ordinary file, an
-error MUST be returned (NFS4ERR_ISDIR / NFS4ERR_SYMLINK /
-NFS4ERR_WRONG_TYPE for non-regular; NFS4ERR_NOTSUPP if
-the file is a regular file but not a chunked data file,
-per {{sec-ops-client}}).
-
-### RESPONSE CODES
-
-NFS4_OK:
-:  the trust entry was removed, or no matching entry
-   existed (idempotent).
-
-NFS4ERR_BADXDR:
-:  arguments could not be decoded.
-
-NFS4ERR_BAD_STATEID:
-:  rsa_layout_stateid was a special stateid.
-
-NFS4ERR_DELAY:
-:  the data server is temporarily unable to process
-   the request.
-
-NFS4ERR_INVAL:
-:  rsa_layout_stateid was the anonymous stateid.
-
-NFS4ERR_NOFILEHANDLE:
-:  no current filehandle is set.
-
-NFS4ERR_NOTSUPP:
-:  the data server does not implement
-   REVOKE_STATEID.
-
-NFS4ERR_PERM:
-:  the request arrived on a session whose owning
-   client did not present EXCHGID4_FLAG_USE_PNFS_MDS.
-
-NFS4ERR_SERVERFAULT:
-:  the data server failed while processing
-   the request.
-
-## Operation 91: BULK_REVOKE_STATEID - Revoke All Stateids for a Client {#sec-BULK_REVOKE_STATEID}
-
-### ARGUMENTS
-
-~~~ xdr
-   /// struct BULK_REVOKE_STATEID4args {
-   ///     clientid4       brsa_clientid;
-   /// };
-~~~
-{: #fig-BULK_REVOKE_STATEID4args title="XDR for BULK_REVOKE_STATEID4args" }
-
-### RESULTS
-
-~~~ xdr
-   /// union BULK_REVOKE_STATEID4res switch (nfsstat4 brsr_status) {
-   ///     case NFS4_OK:
-   ///         void;
-   ///     default:
-   ///         void;
-   /// };
-~~~
-{: #fig-BULK_REVOKE_STATEID4res title="XDR for BULK_REVOKE_STATEID4res" }
-
-### DESCRIPTION
-
-BULK_REVOKE_STATEID removes every trust entry on the data
-server that was registered on behalf of a single named
-client.  Unlike REVOKE_STATEID,
-which removes one entry identified by a (filehandle,
-stateid) pair, BULK_REVOKE_STATEID does not target a
-specific filehandle or stateid; it instructs the data
-server to scan its trust table and remove every entry
-whose owning pNFS client matches brsa_clientid (and whose
-issuing metadata server matches the calling metadata server).
-
-BULK_REVOKE_STATEID has no analog in {{RFC8881}}.  {{RFC8881}}
-recall-all is expressed at the layout layer
-(CB_LAYOUTRECALL with LAYOUTRECALL4_ALL); the per-client
-trust-table sweep introduced here is the data-server-side
-complement, replacing the N per-file REVOKE_STATEID
-compounds that per-entry revocation would require with a
-single round-trip.
-
-BULK_REVOKE_STATEID is a metadata-server-to-data-server
-operation; pNFS clients MUST NOT send it.  The data server
-rejects any BULK_REVOKE_STATEID received on a session whose
-owning client did not present EXCHGID4_FLAG_USE_PNFS_MDS at
-EXCHANGE_ID with NFS4ERR_PERM.  The flag is self-declared, so
-this wire-level check is a hint, not authentication; the
-deployment-level requirement is stated in
-{{sec-tight-coupling-control-session}}.  BULK_REVOKE_STATEID
-does not operate on the current filehandle; no PUTFH is
-required in the compound.
-
-The metadata server provides:
-
-brsa_clientid:
-:  the clientid of the pNFS client whose trust entries
-   are to be removed.  The special all-zeros value means
-   "remove every trust entry owned by the calling
-   metadata server, regardless of which pNFS client
-   registered it"; the data server MUST interpret this
-   value as a sweep of its own entries only, NOT as the
-   pNFS client whose clientid happens to be zero and NOT
-   as a global cross-metadata-server table clear.
-
-The metadata server calls BULK_REVOKE_STATEID in any of
-the following situations:
-
-Client lease expiry:
-
-: when a client's lease on the metadata server expires, the
-  metadata server revokes all of that client's layouts.  A
-  single BULK_REVOKE_STATEID with brsa_clientid set to the
-  expired client's clientid sweeps every per-file trust entry
-  the metadata server had registered for that client.
-
-CB_LAYOUTRECALL with LAYOUTRECALL4_ALL:
-
-: the metadata server is recalling all layouts for a client.
-  BULK_REVOKE_STATEID is the data-server-side complement.
-
-Metadata server restart cleanup:
-
-: after the metadata server reconnects to a data server, it
-  MAY issue BULK_REVOKE_STATEID with brsa_clientid set to
-  all-zeros to clear the prior trust table before re-issuing
-  TRUST_STATEID as clients reclaim.  See
-  {{sec-tight-coupling-mds-crash}}.
-
-BULK_REVOKE_STATEID is scoped to the issuing metadata
-server's entries (see the tagging rule in
-{{sec-TRUST_STATEID}}).  The data server MUST NOT affect
-entries registered by a different metadata server.
-Consequently, in a multi-metadata-server deployment
-sharing a single data server, one metadata server cannot
-clear another metadata server's entries via
-BULK_REVOKE_STATEID.
-
-Like REVOKE_STATEID, BULK_REVOKE_STATEID is idempotent
-(no error is returned if there are no matching entries)
-and preserves chunk locks held under any revoked stateid
-by transferring them to the metadata-server escrow owner (see
-{{sec-chunk_guard_mds}}), rather than dropping them.
-Subsequent CHUNK operations from the revoked client
-fail with NFS4ERR_BAD_STATEID; locks held under those
-revoked stateids remain until adopted by a repair
-client via CHUNK_LOCK with CHUNK_LOCK_FLAGS_ADOPT
-({{sec-CHUNK_LOCK}}).
-
-BULK_REVOKE_STATEID returns only a top-level status;
-there is no result body beyond the nfsstat4 discriminant.
-
-### RESPONSE CODES
-
-NFS4_OK:
-:  the matching entries were removed, or there were
-   none (idempotent).
-
-NFS4ERR_BADXDR:
-:  arguments could not be decoded.
-
-NFS4ERR_DELAY:
-:  the data server is temporarily unable to process
-   the request.
-
-NFS4ERR_NOTSUPP:
-:  the data server does not implement
-   BULK_REVOKE_STATEID.
-
-NFS4ERR_PERM:
-:  the request arrived on a session whose owning
-   client did not present EXCHGID4_FLAG_USE_PNFS_MDS.
-
-NFS4ERR_SERVERFAULT:
-:  the data server failed while processing
-   the request.
+Operation 91 withdraws the specified issuer/client scope. The same
+chunk-lock continuity rules apply to every affected grant.
 
 ## Operation 92: CHUNK_ESCROW_INSTALL - Install a metadata-server escrow lock {#sec-CHUNK_ESCROW_INSTALL}
 
@@ -13318,6 +12295,19 @@ the operation with NFS4ERR_STALE_MDS_EPOCH
 ({{sec-NFS4ERR_STALE_MDS_EPOCH}}) if the epoch does
 not match its recorded value or if the current
 epoch's expires_at has passed.
+
+A current-epoch INSTALL can bind its nonzero identity to unassigned
+issuer-owned custody created by trusted retirement. Naming is atomic
+and preserves exclusion, originating ownership, and retained content.
+It grants no client access until the existing adoption rules apply.
+The metadata server records the new identity and range durably before
+issuing the operation, as for any other installation.
+
+An INSTALL MUST NOT overwrite a live-client lock or a different
+named escrow. An existing named installation is compatible only when
+retrying that same installation. Unassigned custody of another issuer
+is also incompatible. These checks include every chunk of a mixed
+range before any binding changes.
 
 The install is all-or-nothing across the range: if
 any chunk in [ceia_offset, ceia_offset+ceia_count)
@@ -13455,7 +12445,7 @@ NFS4ERR_BADXDR:
 :  arguments could not be decoded.
 
 NFS4ERR_INVAL:
-:  cera_offset or cera_count is malformed.
+:  cera_offset or cera_count is malformed, or cera_escrow_id is zero.
 
 NFS4ERR_NOTSUPP:
 :  the data server does not implement
@@ -13560,6 +12550,20 @@ A data server that does not implement the
 operation returns NFS4ERR_OP_ILLEGAL at COMPOUND
 decode time per {{Section 16.2 of RFC8881}}, which is
 distinct from NFS4ERR_NOTSUPP).
+
+Enumeration includes durable unassigned custody, even over EMPTY
+chunks beyond data EOF. For such an entry, eee_escrow_id is all zero
+and the existing range fields identify held custody, not a releasable
+escrow. The metadata server pre-records a fresh nonzero identity and
+uses CHUNK_ESCROW_INSTALL to name that range before callback or ADOPT.
+The snapshot rules below apply to named and unassigned custody alike.
+
+Zero-valued inventory entries are returned only to a control clientid
+that negotiated EXCHGID4_FLAG_USE_TRUST_STATEID. If unassigned custody
+exists in a requested nonempty inventory and that feature was not
+negotiated, the data server MUST return NFS4ERR_NOTSUPP rather than
+an incomplete inventory. The ceea_maxcount zero capability probe
+still returns its specified empty result.
 
 Pagination uses ceea_cookie: on the first call the
 caller supplies an empty cookie; the data server
@@ -14456,24 +13460,13 @@ changing the synthetic ids.  In turn, that forces the
 client to return its current layout and get a new layout
 if it wants to continue I/O to the data file.
 
-Under tight coupling
-({{sec-tight-coupling-control-session}}), the metadata
-server does not rely on synthetic uid and gid values to
-enforce access at the data server.  Instead, the metadata
-server injects a per-stateid trust entry into the data
-server via TRUST_STATEID ({{sec-TRUST_STATEID}}); the data
-server validates each CHUNK operation against the
-registered trust entry and rejects operations that do not
-present a registered stateid.  The metadata server rescinds
-that authorization via REVOKE_STATEID
-({{sec-REVOKE_STATEID}}) for a single stateid or
-BULK_REVOKE_STATEID ({{sec-BULK_REVOKE_STATEID}}) for
-every stateid a client currently holds; both are the
-tight-coupling equivalent of a synthetic-id change and
-achieve the same effect (the client MUST return its
-current layout and obtain a new one to continue I/O to
-the data file).  The security implications of the
-trust-stateid channel are covered in
+Under trusted stateid coupling, each data operation uses the
+independently authorized grant in {{sec-tight-coupling-control}}.
+Withdrawal replaces synthetic-credential rotation with per-grant or
+client-scope revocation and its barriers. A failed grant is reacquired
+under the original identity; common layout return remains a separate
+scope-wide action. Backend-only coupling follows its own control
+protocol. Security considerations are in
 {{sec-security-trust-stateid}}.
 
 If access is allowed, the client uses the corresponding (read-only
@@ -14574,15 +13567,12 @@ entitled to destroy the content of chunks it owns.
 
 ##  Chunk Lock and Lease Expiry
 
-When a client holds a chunk lock (acquired via CHUNK_LOCK) and its
-lease expires or the client crashes, the lock is released implicitly
-by the data server.  This opens a window in which another client
-may write to the previously locked range before the original client's
-repair is complete.  Implementations SHOULD ensure that the lease
-period for chunk locks is sufficient to complete repair operations,
-and SHOULD implement CHUNK_UNLOCK explicitly on abort paths.  The
-metadata server's LAYOUTERROR and LAYOUTRETURN mechanisms provide
-the coordination point for detecting and resolving such races.
+Trusted grant expiry and revocation preserve lock custody through
+metadata server escrow under {{sec-tight-coupling-revocation}}.
+The repair and adoption rules provide the controlled release path.
+Backend-only coupling follows its control protocol while preserving
+the same chunk-lock continuity invariant. Timer expiration alone is
+not a repair-completion event.
 
 ##  Error Code Information Disclosure
 
@@ -14821,218 +13811,35 @@ metadata server.
 
 ##  Trusted Stateids {#sec-security-trust-stateid}
 
-The TRUST_STATEID, REVOKE_STATEID, and BULK_REVOKE_STATEID
-operations ({{sec-TRUST_STATEID}}, {{sec-REVOKE_STATEID}},
-{{sec-BULK_REVOKE_STATEID}}) introduce a per-stateid
-authorization channel between the metadata server and the
-data server.  The security implications of that channel are
-distinct from those of the loosely coupled synthetic-uid
-model ({{sec-Fencing-Clients}}) and warrant their own
-treatment.
+The Security Considerations of
+{{I-D.haynes-nfsv4-trusted-stateids}} apply to the imported control
+operations and this binding. They define authenticated issuer
+scope, exact principal comparison, the AUTH_SYS trust limit,
+confidentiality, replay, clock and retirement requirements, resource
+limits, downgrade policy, and recovery-information disclosure.
 
-###  Interaction with Kerberos and RPCSEC_GSS
+A trusted stateid is data authorization, not a client-machine
+identity or a common layout stateid. RPCSEC_GSS binds a
+grant to one authenticated principal. AUTH_SYS over TLS authenticates
+the machine but retains AUTH_SYS's uid/group trust assumptions.
+A shared client tag does not transfer another user's authorization.
+The identity and proxy rules in {{sec-tight-coupling-principal}}
+preserve this distinction through writeback and repair.
 
-Trusted stateids decouple the credential the data server
-uses to authorize I/O from the credential the client uses
-to authenticate to the data server.  Under loose coupling
-({{sec-Fencing-Clients}}), the metadata server inserts a
-synthetic uid/gid into the layout and the client presents
-that synthetic credential on every data-server RPC; the
-data server has no independent verification of the
-client's identity, and a client that learns another
-client's synthetic uid/gid can impersonate it on the data
-path.  Tight coupling via TRUST_STATEID changes this in
-three ways:
+Data server file ownership, modes, ACLs, or backend authorization
+outcomes remain subject to this document's access-control rules.
+The imported protocol does not allow a data server to skip required
+file access checks. A metadata server's control authority is limited
+to its authenticated issuer/filehandle scope; a clientid on the
+control session is not that scope's authority.
 
--  The metadata server records the client's authenticated
-   principal in the trust entry via tsa_principal at
-   TRUST_STATEID time ({{sec-TRUST_STATEID}}).  Under
-   RPCSEC_GSS (typically Kerberos V5 GSS-API per
-   {{RFC4121}}), tsa_principal is the GSS display name
-   (for example, "alice@REALM"); under AUTH_SYS and TLS,
-   tsa_principal is the empty string.
-
--  The client presents its own RPCSEC_GSS context on each
-   CHUNK operation against the data server.  Under
-   tight coupling with GSS, the data server MUST verify
-   that the principal carried in the inbound RPC's
-   RPCSEC_GSS context matches the tsa_principal recorded
-   for the stateid in its trust table; a mismatch returns
-   NFS4ERR_ACCESS.  A client that learned another
-   client's layout stateid (from a log file, a packet
-   capture of cleartext RPC, or any other leak) cannot
-   use it because their own GSS principal would not
-   match.
-
--  The data server needs a service principal and keytab
-   for each session on which it accepts RPCSEC_GSS: the
-   control session, and, where the deployment runs the
-   data path under RPCSEC_GSS, the client's context on
-   each CHUNK compound.  It is the acceptor in both
-   cases.  What tight coupling removes is not that key
-   but the need for an identity for the client.  In a
-   loose coupling Kerberos deployment the data server
-   resolves the authenticated name to a local uid and
-   evaluates the file's mode or ACL against it, which
-   means name-mapping configuration and an account or
-   directory lookup for every user it serves.  Under
-   tight coupling the metadata server made the
-   authorization decision at LAYOUTGET time and the data
-   server compares the context's display name against
-   tsa_principal ({{sec-tight-coupling-principal}})
-   without resolving it.  A client in another realm still
-   requires a cross-realm trust path to the data server's
-   realm, as it does for any Kerberos-protected NFS
-   service.
-
-A deployment that runs the data path under AUTH_SYS or TLS
-needs no client-facing Kerberos at the data server at all,
-and may protect the control session with RPC-over-TLS rather
-than RPCSEC_GSS ({{sec-tight-coupling-control-session}}).
-That choice sets tsa_principal to the empty string and so
-disables the principal check
-({{sec-tight-coupling-principal}}), leaving the stateid as
-the sole authorization for the I/O;
-{{sec-security-trust-stateid}} states what a leaked stateid
-can then do.  This document does not prefer one
-configuration over the other.  They differ in what they
-require of the deployment and in what they protect: the
-RPCSEC_GSS data path closes the flexible file v1 layout's
-Kerberos gap ({{sec-tight-coupling-principal}}) and costs a
-service principal and cross-realm trust at each data server;
-the AUTH_SYS or TLS data path costs neither and leaves the
-gap open.
-
-The mechanism does not authenticate the metadata server
-to the client; it authenticates the client to the data
-server using credentials the metadata server vouched for
-at LAYOUTGET time.  Compromise of the metadata server
-allows an attacker to register arbitrary trust entries;
-the metadata server is the trust anchor for the layout
-grant, unchanged from the existing pNFS layout-issuance
-model.
-
-###  Attack Surfaces and Mitigations
-
-Compromised metadata server:
-:  An attacker controlling the metadata server can issue
-   TRUST_STATEID for any (layout stateid, principal)
-   pair.  This is the same trust assumption pNFS already
-   makes -- the metadata server grants layouts and the
-   data servers honor them.  Deployment defense is the
-   same: restrict administrative access to the metadata
-   server, authenticate the control session as
-   {{sec-tight-coupling-control-session}} requires, and
-   monitor for anomalous TRUST_STATEID volume.
-
-Compromised data server:
-:  A compromised data server sees plaintext chunk
-   payloads at rest and on the wire (subject to whatever
-   the deployment uses for at-rest encryption and
-   transport security).  It can return arbitrary content
-   on CHUNK_READ with a correctly computed checksum; the
-   checksum protects against transport corruption, not
-   adversarial content ({{sec-security-checksum-scope}}).
-   This is the same as the RAID-stripe trust model:
-   each shard host can lie about its shard.  Deployment
-   defenses are encryption at rest, an integrity-protected
-   transport (RPCSEC_GSS_KRB5I or TLS), and
-   physical or logical isolation of data servers.
-
-Stateid leak from client to attacker:
-:  Under tight coupling with RPCSEC_GSS, a leaked
-   stateid is not exploitable: the attacker's own RPC
-   principal will not match tsa_principal in the trust
-   table, and the data server returns NFS4ERR_ACCESS.
-   Under tight coupling with AUTH_SYS over TLS (where
-   tsa_principal is empty), a leaked stateid is
-   exploitable by any attacker who can also forge the
-   source-address binding the data server's TLS session
-   expects; this is the standard AUTH_SYS-over-TLS
-   trust model, unchanged.
-
-Replay of revoked stateid:
-:  After REVOKE_STATEID or BULK_REVOKE_STATEID the data
-   server removes the trust entry and subsequent CHUNK
-   operations presenting the revoked stateid fail with
-   NFS4ERR_BAD_STATEID ({{sec-REVOKE_STATEID}}).  An
-   in-flight CHUNK operation that arrived before the
-   revoke completed MAY be allowed to finish; the
-   chunk_guard4 CAS ({{sec-chunk_guard4}}) bounds the
-   worst-case damage from such in-flight I/O to the
-   chunks already PENDING at revocation time, and the
-   lock-transfer-to-metadata-server escrow rule
-   ({{sec-chunk_guard_mds}}) prevents a write hole from
-   opening during revocation.
-
-Compromised control session:
-:  An attacker who controls the metadata-server-to-data-server
-   control session can register or revoke
-   arbitrary trust entries.  The control session is the
-   most security-sensitive element introduced by tight
-   coupling, which is why
-   {{sec-tight-coupling-control-session}} requires it to be
-   mutually authenticated and integrity protected.  The
-   data server enforces that TRUST_STATEID,
-   REVOKE_STATEID, and BULK_REVOKE_STATEID only arrive
-   on sessions whose owning client presented
-   EXCHGID4_FLAG_USE_PNFS_MDS at EXCHANGE_ID
-   ({{sec-TRUST_STATEID}}), but that flag alone does not
-   authenticate the metadata server.
-
-Downgrade to loose coupling:
-:  Two paths let a storage device's reply turn tight
-   coupling off for a file.  At the capability probe
-   ({{sec-tight-coupling-probe}}) NFS4ERR_NOTSUPP leaves
-   the FFV2_COUPLING_TRUSTED_STATEID bit clear, and at
-   LAYOUTGET ({{sec-tight-coupling-layoutget}}) the same
-   error requires the metadata server to clear a bit it
-   had already set.  What the metadata server does then
-   depends on the encoding
-   ({{sec-tight-coupling-probe}}).  For a PASSTHROUGH
-   mirror it falls back to the synthetic-uid model
-   ({{sec-Fencing-Clients}}), which provides a level of
-   security equivalent to AUTH_SYS, and the client is told
-   nothing is wrong: an on-path attacker that can inject
-   one reply on an unprotected control session selects the
-   weaker of the two coupling models.  For any other
-   encoding the storage device becomes unusable for the
-   mirror, so the same forged reply denies service rather
-   than weakening authorization.  Repeated NFS4ERR_DELAY
-   reaches either result by exhausting the metadata
-   server's LAYOUTGET-response budget.  The
-   integrity protection
-   {{sec-tight-coupling-control-session}} requires is what
-   closes both paths: it is the only mechanism here that
-   distinguishes a storage device which does not implement
-   the TRUST_STATEID family from an attacker that says so.
-
-Resource exhaustion via trust-table flood:
-:  A misbehaving metadata server could register an
-   unbounded number of TRUST_STATEID entries to exhaust
-   the data server's trust-table memory.  The mechanism
-   defending against this is the tsa_expire lease on
-   each entry: trust entries that are not renewed
-   before expiry are reaped by the data server.  A data
-   server under memory pressure MAY also return
-   NFS4ERR_DELAY on new TRUST_STATEID requests, forcing
-   the metadata server to back off.
-
-Cross-metadata-server isolation:
-:  In a deployment where two metadata servers share a
-   single data server, the per-entry metadata-server
-   tag (derived from the control session's owning
-   client; see {{sec-TRUST_STATEID}}) ensures that
-   REVOKE_STATEID and BULK_REVOKE_STATEID from one
-   metadata server cannot remove entries registered by
-   the other.  A compromised metadata server can,
-   however, register entries against any filehandle the
-   data server exposes to it.  Deployments concerned
-   about cross-metadata-server isolation MUST partition
-   the data server's filesystem namespace into
-   per-metadata-server exports at the data server,
-   rather than rely on the trust table alone to enforce
-   file-level boundaries between metadata servers.
+Revocation completes after admitted I/O drains and the affected
+chunk locks enter escrow under {{sec-tight-coupling-revocation}}.
+An old in-flight write cannot finish after that completion barrier.
+Chunk state and escrow recovery remain necessary even when trusted
+authorization is successfully restored. The checksum trust limits
+in {{sec-security-checksum-scope}} and the repair validation rules
+below apply independently of principal authorization.
 
 A repair actor reconstructs and writes shards on behalf of other
 clients via CHUNK_WRITE_REPAIR.  A malicious or buggy repair actor
@@ -15386,6 +14193,12 @@ code snippets belong in their respective areas of that XDR.
 
 # Implementation Status {#sec-implementation-status}
 {:numbered="false" removeInRFC="true"}
+
+This section records prototype work predating the trusted control
+migration from commit a3dbc868a867. It does not establish support
+for the new feature negotiation or independent per-identity grant
+semantics. No interoperability claim
+for those changes is made here.
 
 This appendix records the implementation status of this
 specification at the time of writing.  The purpose, per
@@ -16221,59 +15034,27 @@ Two coupled requirements:
 ## How TRUST_STATEID, REVOKE_STATEID, and BULK_REVOKE_STATEID Address This
 {:numbered="false"}
 
-Sections {{sec-TRUST_STATEID}}, {{sec-REVOKE_STATEID}}, and
-{{sec-BULK_REVOKE_STATEID}} of this document define exactly the
-"smarter data server" the working group asked for.
+The control operations in {{I-D.haynes-nfsv4-trusted-stateids}}
+and their binding in {{sec-tight-coupling-control}} let the metadata
+server install and withdraw individual authorization grants.
 
-The mechanism:
+At LAYOUTGET, the metadata server registers independent trusted data
+stateids before returning usable data paths. The common layout
+stateid continues to govern layout management. A per-grant revoke
+withdraws that grant; client-wide withdrawal affects every identity
+of the selected client. Successful withdrawal includes the I/O drain
+and chunk-lock escrow barriers.
 
--  At LAYOUTGET, the metadata server issues a real layout stateid and fans out
-    TRUST_STATEID to each data server in the mirror set, registering
-    `(stateid.other, fh, clientid, iomode, expire)` in a per-data server
-    trust table.  CHUNK_WRITE and CHUNK_READ on the data server now validate
-    against the trust table; an unknown, expired, or revoked
-    stateid yields NFS4ERR_BAD_STATEID.
+A client reports missing registration through LAYOUTERROR and uses
+bounded data retries. NFS4_OK acknowledges only the report. A revoked
+grant instead requires new authorization through LAYOUTGET; the
+client does not receive a refreshed layout in a LAYOUTERROR reply.
+Storage mapping changes retain the normal shared recall/return
+requirements, even when targeted grant withdrawal is available.
 
--  When the metadata server needs to mutate the layout for a particular client
-    -- because that client misbehaved, because a data server the layout
-    points at is being drained, because the file is being repaired
-    -- it issues REVOKE_STATEID to the affected data server.  Other clients'
-    trust entries on the same file are untouched.
-
--  When the metadata server needs to mutate at client-scope (lease expiry,
-    client eviction), it issues BULK_REVOKE_STATEID, which removes
-    every trust entry the named client has on the data server without
-    affecting other clients.
-
-The control-plane cost reshapes accordingly:
-
--  Layout mutation is no longer global.  The metadata server reroutes data to a
-    spare data server, rebuilds shards from surviving copies, and revokes
-    only the trust entries that pointed at the failing location.
-    The other clients holding the layout are not contacted.
-
--  The revoked client only learns of the mutation lazily, on its
-    next CHUNK_WRITE or CHUNK_READ to the affected stripe.  That
-    operation returns NFS4ERR_BAD_STATEID; the client responds with
-    LAYOUTERROR; the metadata server replies with a refreshed layout pointing
-    at the new location; the client re-trusts and resumes.  A
-    client that never touches the affected stripe never pays the
-    cost at all.
-
--  With warm spares known to the metadata server, the entire repair can complete
-    before any client notices.  The metadata server reconstructs onto a spare
-    using server-to-server traffic, atomically swaps the layout slot
-    in its in-memory state, and revokes only the trust entries on
-    the now-evacuated data server.  Reading clients see no interruption (any
-    k of the surviving shards reconstructs); writing clients pay
-    one round-trip to refresh the layout when they next write the
-    affected stripe.
-
-The combination of TRUST_STATEID and a warm-spare data server pool is the
-"more efficient network operation that updates layouts" Christoph
-asked for.  It is not literally a layout update on the wire; it is
-a primitive that makes layout updates a local event the metadata server can
-resolve before the client has to pay a recall round-trip.
+Repair placement, mirror availability, and metadata server fan-out
+determine the actual cost. The control protocol itself guarantees
+neither one-round-trip repair nor a recall-free mapping change.
 
 The chunk state machine (PENDING -> FINALIZED -> COMMITTED) and
 {{sec-chunk_guard4}} address the orthogonal concern of partial-write
@@ -16284,20 +15065,11 @@ checks rather than via a global wall-clock or consensus protocol.
 ## Combined Effect on the "Cluster Tax"
 {:numbered="false"}
 
-The proxy server addresses the encoding-distribution cost; the trust
-stateid mechanism addresses the layout-mutation cost.  Together,
-they confine the residual cluster overhead to:
-
--  the store-and-forward bandwidth on the proxy server link, paid only by
-    clients that route through a proxy server rather than going data-server-direct;
-    and
-
--  one LAYOUTERROR/LAYOUTGET round-trip per client per affected
-    stripe, paid only by clients that actually try to use a stripe
-    whose backing has changed.
-
-Neither cost scales with the number of layout-holding clients,
-which is the property the working group asked for.
+The proxy server affects encoding-distribution costs. Trusted grants
+provide finer withdrawal scope while retaining registration, renewal,
+recovery, and fencing costs. Work depends on the active grants and
+data servers. Shared mapping or write-membership changes can still
+require recalls and barriers across affected clients.
 
 # Acknowledgments
 {:numbered="false"}
