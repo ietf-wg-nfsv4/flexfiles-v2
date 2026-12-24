@@ -1,0 +1,690 @@
+{
+  "source": "draft-haynes-nfsv4-flexfiles-v2.md",
+  "source_commit": "c3bf1ac8c101",
+  "source_sha256": "c537369c8c9b3f78aaa03dd55b7e40583ec9dfe8cefeb5a1b0482d2b968b62f3",
+  "document": "draft-haynes-nfsv4-flexfiles-v2",
+  "editorial_rewrites": [
+    [
+      "In this document, the\nchunk_guard4 mechanism",
+      "In the chunk protocol, the\nchunk_guard4 mechanism"
+    ],
+    [
+      "The imported trusted stateid control protocol and this document's\nCB_CHUNK_REPAIR callback",
+      "The imported trusted stateid control protocol and the\nCB_CHUNK_REPAIR callback in {{sec-CB_CHUNK_REPAIR}}"
+    ],
+    [
+      "This document also introduces\nnew operations that allow the client to roll back writes to the data\nfile.",
+      "The chunk protocol in {{sec-new-ops}} introduces operations that\nallow the client to roll back writes to the data file."
+    ],
+    [
+      "This document defines one such control protocol, the TRUST_STATEID\nfamily",
+      "This document binds the TRUST_STATEID control protocol in\n{{I-D.haynes-nfsv4-trusted-stateids}} to the layout"
+    ],
+    [
+      "through this document's TRUST_STATEID family",
+      "through the trusted stateid binding in this document"
+    ],
+    [
+      "operations defined here. Their own authority and epoch checks apply;",
+      "operations specified in {{sec-new-ops}}. Their own authority and\nepoch checks apply;"
+    ],
+    [
+      "defined in this document; NFSv3 and NFSv4.1 storage devices",
+      "specified in {{sec-new-ops}}; NFSv3 and NFSv4.1 storage devices"
+    ],
+    [
+      "uses the new operations defined here:",
+      "uses the chunk operations specified in {{sec-new-ops}}:"
+    ],
+    [
+      "new NFSv4.2 operations introduced in this document.",
+      "chunk operations specified in {{sec-new-ops}}."
+    ],
+    [
+      "the IANA registry established by\n   this document)",
+      "the encoding registry in {{tbl-coding-ranges}})"
+    ],
+    [
+      "encoding types this document defines fall into two groups:",
+      "encoding types selected by this layout fall into two groups:"
+    ],
+    [
+      "See the individual encoding sections\n   for the mathematical constructions",
+      "See the individual encoding specifications\n   for the mathematical constructions"
+    ],
+    [
+      "The loosely and tightly coupled locking models defined in {{Section\n2.3 of RFC8435}} apply equally to this layout type, including the use\nof anonymous stateids with loosely coupled storage devices, the\nhandling of lock and delegation stateids, and the mandatory byte range\nlock requirements for the tightly coupled model.",
+      "The state and locking rules for this layout type are specified in\n{{sec-state-locking}}. Anonymous stateids and client-side lock\nenforcement follow {{sec-locking-loose}}. Storage-device state\nenforcement and mandatory byte range locking follow\n{{sec-locking-tight}}."
+    ],
+    [
+      "###  Loosely Coupled Locking Model\n",
+      "###  Loosely Coupled Locking Model {#sec-locking-loose}\n"
+    ],
+    [
+      "###  Tightly Coupled Locking Model\n",
+      "###  Tightly Coupled Locking Model {#sec-locking-tight}\n"
+    ],
+    [
+      "Tight coupling uses a control protocol between the metadata server\nand storage devices. The general open, share, lock, and delegation\nresponsibilities in {{Section 2.3.2 of RFC8435}} remain applicable.",
+      "Tight coupling uses a control protocol between the metadata server\nand storage devices. The metadata server manages OPEN/share state,\nbyte range locks, and delegation recalls. A backend protocol that\naccepts OPEN, lock, or delegation stateids on data I/O MUST convey\nthe applicable associations and changes:\n\n- OPEN state binds the authorized file, client, and openowner to\n  access and share-deny modes.\n- OPEN_DOWNGRADE and CLOSE update or retire the affected\n  association without withdrawing unrelated grants.\n- An advisory lock stateid accepted on data I/O identifies its\n  corresponding OPEN state.\n- Mandatory locks identify the client, openowner, lockowner,\n  range, and lock type at every storage device that can receive\n  I/O.\n- A delegation stateid accepted on data I/O identifies its\n  filehandle and delegation type; recall can invalidate that\n  association.\n- TEST_STATEID is handled by the metadata server. FREE_STATEID\n  retires the corresponding storage-device association when one\n  exists.\n\nThe backend protocol MUST synchronize storage-device state loss or\nlease expiry. Metadata-server revocation or lease expiry MUST\nwithdraw affected authorization or fence access.\n"
+    ],
+    [
+      "- ffv2ds_deviceid names the data server; see the flexible\n  file v1 layout ({{RFC8435}}) for the deviceid model this\n  layout inherits.",
+      "- ffv2ds_deviceid is the opaque deviceid4 value used with\n  GETDEVICEINFO to obtain the address and protocol capabilities\n  specified in {{sec-ff_device_addr4}}. Its scope and lifetime\n  follow the pNFS device-ID rules in {{Section 12.2.10 of RFC8881}}."
+    ],
+    [
+      "The ffv2_file_info4 is a new structure that resolves the\nstateid-vs-fh_vers pairing issue discussed in {{Section 5.1 of\nRFC8435}}.  In {{RFC8435}}'s flexible file v1 layout, a singleton\nffv2ds_stateid was paired with an ffv2ds_fh_vers array, forcing every\nfh_vers on a data server to share one stateid.  In\n{{fig-ffv2_file_info4}} each fh_vers has its own stateid alongside it.",
+      "Each ffv2_file_info4 entry associates ffv2fi_fh_vers with\nffv2fi_stateid, as shown in {{fig-ffv2_file_info4}}. Different\nfilehandles for a data server can therefore use different stateids."
+    ],
+    [
+      "The\nffv2_striping4 enum (FFV2_STRIPING_NONE / _SPARSE / _DENSE)\ninherits its meaning from {{Section 13.3 of RFC8881}} and\n{{Section 5.1 of RFC8435}}; the flexible file v2 layout\nevolution is that the striping mode is a per-mirror decision\nrather than a per-layout one.",
+      "The ffv2_striping4 values FFV2_STRIPING_NONE, FFV2_STRIPING_SPARSE,\nand FFV2_STRIPING_DENSE and their logical-to-physical offset\nmappings are defined in {{sec-striping}}. Each mirror selects its\nown striping mode and stripe-unit size."
+    ],
+    [
+      "All I/O operations to the storage device are done using the anonymous\nstateid.",
+      "For NFSv4 I/O to a loosely coupled storage device, the client uses\nthe anonymous stateid."
+    ],
+    [
+      "The trusted stateid protocol registers data authorization, not\nopenowner, lockowner, byte-range, or delegation associations.",
+      "Clients MUST retain valid metadata-server OPEN authorization for\ndata I/O and enforce share reservations locally. Before completing\na metadata-server state change that storage devices cannot\nenforce, the metadata server MUST prevent any conflicting data\naccess. For trusted grants, it MUST revoke and drain the affected\nauthorization under {{sec-tight-coupling-revocation}}. The metadata\nserver MUST NOT grant a layout if it cannot maintain the required\nOPEN/share, locking, or delegation semantics. Per-grant withdrawal\ndoes not by itself retire unrelated identities' grants or common\nlayout-control state.\n\nThe trusted stateid protocol registers data authorization, not\nopenowner, lockowner, byte-range, or delegation associations."
+    ],
+    [
+      "The control session follows the issuer authentication, authorization,\nfeature negotiation, and server-role requirements in\n{{I-D.haynes-nfsv4-trusted-stateids}}. The requested\nEXCHGID4_FLAG_USE_PNFS_MDS bit does not authenticate the issuer.\nA separate client data session does not acquire control authority.",
+      "The control-purpose negotiation and mutual authentication\nrequirements in {{I-D.haynes-nfsv4-trusted-stateids}} apply to\nimported trusted stateid and metadata-server escrow operations. The\ncontrol clientid negotiates EXCHGID4_FLAG_USE_PNFS_CONTROL with a\nrequest for the data-server role. The three imported trusted\nstateid operations additionally require\nEXCHGID4_FLAG_USE_TRUST_STATEID. The purpose bit does not\nauthenticate the issuer. A separate ordinary data-client role MUST\nuse a different clientid and its sessions; it does not acquire\ncontrol authority.\nEscrow operations retain their authorization and error-selection\nrules in {{sec-security-escrow}}."
+    ]
+  ],
+  "publication_wording_rules": [
+    [
+      "\\b(this)(\\s+)draft(\\s+extends)\\b",
+      "\\1\\2specification\\3"
+    ],
+    [
+      "\\b(this)(\\s+)draft(\\s+(?:uses|allows))\\b",
+      "\\1\\2protocol\\3"
+    ],
+    [
+      "\\b(this)(\\s+)draft\\b",
+      "\\1\\2document"
+    ],
+    [
+      "\\b(proxy[ -]server)(\\s+)draft\\b",
+      "\\1\\2document"
+    ],
+    [
+      "\\b(either)(\\s+)draft\\b",
+      "\\1\\2document"
+    ]
+  ],
+  "sections": [
+    {
+      "heading": "Coupling of Storage Devices",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "b9260fd178b280f5e2d8c2c5ce047ce4cbb59aa508ccb9b849baed4c9bedc187"
+    },
+    {
+      "heading": "LAYOUTCOMMIT",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "e05e73c1d186f407d8386e4a33e99fc23182fd0a078b5e7d5f3ea37e1e1f5050"
+    },
+    {
+      "heading": "Fencing Clients from the Storage Device",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "bd257c4565931df3edfa8090c54ff5449a9bc28d4863b6554591dee8577cfef7"
+    },
+    {
+      "heading": "Implementation Notes for Synthetic uids/gids",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "fbd5a17d6879e08636b47c6062e848b606d3322eceae37ded80b1f410f761cc8"
+    },
+    {
+      "heading": "Example of using Synthetic uids/gids",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "ecc3d1d2bb7dd33898e5ea556d3939ab1f366706cd3c1b13684adf44332dd350"
+    },
+    {
+      "heading": "State and Locking Models",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "1c059eddded036e92534eaa80ea7d3ad642809ffe070b22a89efd9db9e2334bd"
+    },
+    {
+      "heading": "Loosely Coupled Locking Model",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "1e78ec8ebe63aed6a759588612886aa839486667bcbf20174cf45903cec5a59d"
+    },
+    {
+      "heading": "Tightly Coupled Locking Model",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "19cd511bebe78067af8f23ad5b1ff3d70394ddeefc06e333fc85eb6254f28491"
+    },
+    {
+      "heading": "Trusted Stateid Control Binding",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "90e2969fda9ba9cac2f6db046de2dabd15c55954c6510d5bbc7052e60e92acaa"
+    },
+    {
+      "heading": "Capability Discovery",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "cb401c8dcb50619386c792973046062a7693820eb96d14aba10d5f7f3ea62f0a"
+    },
+    {
+      "heading": "Control Session",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "b2c067c18216d52953b9224c0f6d7b69ddb4b4a94a2455728a31a8bd1058be28"
+    },
+    {
+      "heading": "Stateids, Identities, and Grant Scope",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "8fd2aea3fcca5447088941909f4a6c548124760159dd2e2573713a21cf3677e2"
+    },
+    {
+      "heading": "Flow at LAYOUTGET",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "b169b8b1b5ea4e134f21bda4b0a3ad8688771128ed3910b70cc5bf7996a2d96f"
+    },
+    {
+      "heading": "Principal and Proxy Binding",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "91e0309aaa7b3f70377263ce0108b663006c1102110b4e500c23b87d8464736e"
+    },
+    {
+      "heading": "Data Admission and Recovery",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "d1d2f5501150c841ca47d3e6539270a1d6ce34133ac9e40789a2ee6122c21129"
+    },
+    {
+      "heading": "Expiry and Renewal",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "9fea30e6187c4691e266b0cbaff9a53d6ba93b2bd47f3d4e0ed9a63121eb9055"
+    },
+    {
+      "heading": "Withdrawal and Chunk Locks",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "626054956ee51010b8cabd0f86cf827a6757af3754d85c7815312d5412e59687"
+    },
+    {
+      "heading": "Storage Device Recovery",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "cbc0318f311b8b3c3155f1ecee6a87f212b341f67d32f509405970ef2d7201ef"
+    },
+    {
+      "heading": "Metadata Server Recovery",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "8770985cbb08aa41d57a73ca6caae7b11f526d446d6ca30499779c92c4600f70"
+    },
+    {
+      "heading": "Compatibility",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "b698f26ae4c17027bfc1077ff079227c4de66a6c8f76d57cd4c3fe7a0bed240e"
+    },
+    {
+      "heading": "Device Addressing and Discovery",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "e0ee99af96e912aa9992d1e8bd32bbec61842ead3dc77ee92655caa7118c5453"
+    },
+    {
+      "heading": "ffv2_device_addr4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "48eb3bdd457c781dc27b503d750022065f321bfe05b293fa872e3342a89b0390"
+    },
+    {
+      "heading": "Storage Device Multipathing",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "f4c7dea95cc6b7f6e28481238b4ca827054dbb3a7743f460c2b0fcc9dbffca40"
+    },
+    {
+      "heading": "Flexible File Version 2 Layout Type",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "1dffb328e747af069a8b2ca757081e7a77692bd2bdc3c828495ec5b3db5d0f63"
+    },
+    {
+      "heading": "ffv2_encoding_type4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "0acdd6500750d7d047c1343a53adeb81b1bd6f0625ed7e8298bdee5cf9174fe5"
+    },
+    {
+      "heading": "Heterogeneous Mirror Sets",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "e86347f23ce0de98847bcef2741673a4c084b269740428fd87445565649f0333"
+    },
+    {
+      "heading": "Encoding Type Interoperability",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "f38418cb0239baa0e7ad24d249432327ccadb51a75c6fb3666c4a82317f32ac1"
+    },
+    {
+      "heading": "ffv2_layout4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "a2073ad6de46433e0a43602308906d9156bb9709e6d88c3b47ba7830c048408f"
+    },
+    {
+      "heading": "ffv2_flags4",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "da9b5fcc649714446b68f6622b92e1f79b38d305f50f804f31b2e2e74705f3a2"
+    },
+    {
+      "heading": "ffv2_file_info4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "d1d20b84b4c9182da3a2a041b9c57212130d04e1a411023db44ffbe530fd743f"
+    },
+    {
+      "heading": "ffv2_ds_flags4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "7904585a8883418fe9e6b6c9e615112c7e05a2bf395cdf09483a59b0879ec71d"
+    },
+    {
+      "heading": "Unavailable Shard Positions",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "8663f078defa67db91fe6b7fe537b9d2e96384fa6dbaa66169b656ec76fdef62"
+    },
+    {
+      "heading": "Shared Write Membership",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "a7918fd4e8f2fcd4b9565c71f8a4b68bf5f25b0eeb27c749d56edb2b09b4f48f"
+    },
+    {
+      "heading": "ffv2_data_server4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "205621283dbf4b5167bedc8af4863fd6f4d21b44b8aaf808797160b8bc89ab67"
+    },
+    {
+      "heading": "ffv2_data_protection4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "a735397899ed332e8f6c32213f7b95e7e93164cc77011c807926d2b4fcc79680"
+    },
+    {
+      "heading": "ffv2_encoding_type_data4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "2ced006e0b5a48862ab43c0d86b596d6f9883a9bd43dfc5f36c367f85b26b1c0"
+    },
+    {
+      "heading": "ffv2_stripes4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "7b077d758b9f1bd651df7d9973e08ed2120c75bd3323086e91410c8578accbda"
+    },
+    {
+      "heading": "ffv2_mirror4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "5c72c2e06af771aa4a133f7d66d4234d3b640158d8174195133403e8993b5bdd"
+    },
+    {
+      "heading": "ffv2_layout4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "5a39b66025b5eb6bf8f450e5749b089d9c8badbe286d29bf6a0b5b37fd276c7d"
+    },
+    {
+      "heading": "ffv2_layouthint4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "e1a37f3dbd4c53069516e06e004e032df0843624e96e3c2063911e41e64bde5a"
+    },
+    {
+      "heading": "Encoding Negotiation",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "cfa76fc61beefdc2286dc8cf71a47696fba339cdebdce7cce3796880ea0c6560"
+    },
+    {
+      "heading": "Error Codes from LAYOUTGET",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "8005ace2a45dec88fbce31543b4a8639e1f14f82adc05cb7041c7484b8f17f12"
+    },
+    {
+      "heading": "Client Interactions with FFV2_FLAGS_NO_IO_THRU_MDS",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "3e627919dc12b3094a84d6cfff23b2f79fd889c1c0254fe9d9497ef64072d769"
+    },
+    {
+      "heading": "LAYOUTCOMMIT",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "c1039b7e8ec3a032e7077fdc84b86141ab16968fb8867ea247fd84ca087b7c42"
+    },
+    {
+      "heading": "Interactions between Devices and Layouts",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "7ce54b8daf09373a0dfd9d10eaa13bfcf866d69544714595fb7d5839df73bb81"
+    },
+    {
+      "heading": "Handling Version Errors",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "fcb764c6677da37a294f08d87ee04aa2ee03dbe920f8f9ae1ac0198024e4e012"
+    },
+    {
+      "heading": "Striping",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "4c318c48b925d558396e4f53d8a451f6ddc05176ce660bd47c08f317af9e885a"
+    },
+    {
+      "heading": "Recovering from Client I/O Errors",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "d6f31de5d22b02df3a1c91e51602a246b65c4bd4abe4c4194499b99acd3a5fc8"
+    },
+    {
+      "heading": "Retry policy for mirrored and PASSTHROUGH encodings",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "d24114a24cda8927f7bdc109b4a567f1b9308b37acf79eb2688553b78a1b62bd"
+    },
+    {
+      "heading": "Retry policy for chunked (erasure-coded) encodings",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "a85c9a4573f08b4c13de6ffdcc9ef11be50887b630368a3b54151dc6914418f2"
+    },
+    {
+      "heading": "Client-Side Mirroring",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "94ed26a0f8a1d585cb2e6578aa2fba58e0a8a40cb7a4c6266d104eacc6acec13"
+    },
+    {
+      "heading": "Selecting a Mirror",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "34be68d8a3ee7e1b8c5169e02016f1f199a3eae925ebcb6b185c0af424a44d4b"
+    },
+    {
+      "heading": "Writing to Mirrors",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "33cde01e84b92527cf798d6aa55362b1b84445ba470877086e975e97b32de794"
+    },
+    {
+      "heading": "Single Storage Device Updates Mirrors",
+      "owner": "layout",
+      "level": 4,
+      "sha256": "627d7298c7a859e198456c87972f16ab1ed0afc11abbb137bf062f064c3f34ea"
+    },
+    {
+      "heading": "Client Updates All Mirrors",
+      "owner": "layout",
+      "level": 4,
+      "sha256": "21c0fe3835eb205e466c2d8ffd6dedfa66457ca811917dec5a58900e31f7598a"
+    },
+    {
+      "heading": "Handling Write Errors",
+      "owner": "layout",
+      "level": 4,
+      "sha256": "f0006bd6848779ed6c8bc8fdd5b14bbd55852b4118fef44410d74d3f6b00ffa3"
+    },
+    {
+      "heading": "Handling Write COMMITs",
+      "owner": "layout",
+      "level": 4,
+      "sha256": "b40889870a31c8133526ad5ce544471b2eb9d473b995c953e65985c1c57b526f"
+    },
+    {
+      "heading": "Metadata Server Resilvering of the File",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "f82c05b8fa6a238e399659272191a9f163d6863133adc47c7f12fd382d2ebbee"
+    },
+    {
+      "heading": "Flexible File Version 2 Layout Type Return",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "19f9634e1e3bdb1a044cd72ac8f62c443107352e996303f929d1b6b4f6e00f21"
+    },
+    {
+      "heading": "I/O Error Reporting",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "609d154d09b521433a8c15475ccc0823bbd5ce6c8a01bad73ba146cf3c65b861"
+    },
+    {
+      "heading": "ffv2_ioerr4",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "4ddbc87cc4c9d6ff7c2b4d007b9c19eec4e5d526bb92f995c25edb017491dd16"
+    },
+    {
+      "heading": "Layout Usage Statistics",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "12199163f94a4b7aaa85bd2fed73f8d9901fdcf85850b3822ae54b04852726fb"
+    },
+    {
+      "heading": "ff_io_latency4",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "87c41425b293a568f39ab0f41d97286a0350f5d67eec1884e367cfaab655181b"
+    },
+    {
+      "heading": "ff_layoutupdate4",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "b538aaa2b82ac9c31c44920b55c05ff3e1e492cf4940fea6105f455a1a35471f"
+    },
+    {
+      "heading": "ff_iostats4",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "f4d103e3d3fcc5ba59e30eef08ede2071c7f47d84304b1ac484fbe46c147bd1f"
+    },
+    {
+      "heading": "ffv2_layoutreturn4",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "85d624f125f7277f8075abbe98eb4eb967a566e540825c1b337934edd475da87"
+    },
+    {
+      "heading": "Flexible File Version 2 Layout Type LAYOUTERROR",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "20a9ec59b715994451f5f1b2a1f138f36e2cc3cbf5b93af8cfc1d08437f1415b"
+    },
+    {
+      "heading": "Flexible File Version 2 Layout Type LAYOUTSTATS",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "8855bced300581ac7448fc48598a16c179920229703478652135b08e9410f7af"
+    },
+    {
+      "heading": "Flexible File Version 2 Layout Type Creation Hint",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "d644d24a968be7d4de9c01f42cf91b2c1026edd3b32daa5336a974de726063f8"
+    },
+    {
+      "heading": "ff_layouthint4",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "415df99be44dc4f31584583c0eabe2ffa2ea2d2918c57ea8984adc9ea976ee88"
+    },
+    {
+      "heading": "Recalling a Layout",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "2ad52ab2736e93717351fdbbb1b41b7df53181c83f5734a46377d5470bfd50bf"
+    },
+    {
+      "heading": "CB_RECALL_ANY",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "949d8e9582e7a3a8c1ee87a405f84881f64f725e4997e5ed56436318efa39add"
+    },
+    {
+      "heading": "Layout Revocation and Fencing",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "92122e84b0ee363ecab458cafdc797ef2e3fbf6133837f235fb097e77dba66c4"
+    },
+    {
+      "heading": "EXCHGID4_FLAG_USE_ERASURE_DS",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "b4966d9c3faa08fba05f7b7d8df9c586d3955b5ce6751e605836909f71cbbccc"
+    },
+    {
+      "heading": "Attribute 89: fattr4_coding_block_size",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "11506a7dcd5ca9822b16e7413e4fbb8c3dd074e4884a16dd9fb3d9b8a533986e"
+    },
+    {
+      "heading": "Security Considerations",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "ab1f4b987f05c4906e277a97a7dc1df1c913e4b6148e8d32f20127353ce856f2"
+    },
+    {
+      "heading": "Transport Layer Security",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "aa03552b497bd8deebead941197cfca1fd2921adf90fe830037f35e18b5d7306"
+    },
+    {
+      "heading": "RPCSEC_GSS and Security Services",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "a4c8a9b3de7de14866a786ae7ab953b0ee0676bb4c114851d116dfbf70da8dfa"
+    },
+    {
+      "heading": "Loosely Coupled",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "4893f56880fbe1ca4626439e47d10e0b9ff5b5e211b9db4c70c1218b8fe5b37a"
+    },
+    {
+      "heading": "Tightly Coupled",
+      "owner": "layout",
+      "level": 3,
+      "sha256": "8ad9f9da6bdecad0690e0cc1c2c0fd6c265e60d6c0ce9a130505be1fab8b3107"
+    },
+    {
+      "heading": "Trusted Stateids",
+      "owner": "layout",
+      "level": 2,
+      "sha256": "649d991f7311833c5cc323882a42dd8511abdeb86f78162c03bc10d79770ccd1"
+    },
+    {
+      "heading": "IANA Considerations",
+      "owners": [
+        "layout",
+        "encoding-registry",
+        "chunks"
+      ],
+      "sha256": "22bce520ee0e6fb841e7464e396d65503bcd9f39fa4cc4b68d88cae476d6da39"
+    },
+    {
+      "heading": "XDR Description of the Flexible File Version 2 Layout Type",
+      "owner": "layout",
+      "level": 1,
+      "sha256": "6f3f9634c5b02ab49e7fac6db2c94e7ecb8300235cbef55a0a9e955238978405"
+    },
+    {
+      "heading": "Introduction",
+      "owner": "layout",
+      "treatment": "shared introductions"
+    },
+    {
+      "heading": "Requirements Language",
+      "owner": "all",
+      "treatment": "BCP 14 boilerplate"
+    },
+    {
+      "heading": "Definitions",
+      "owner": "layout",
+      "treatment": "domain terms duplicated in chunks"
+    }
+  ],
+  "protocol_rewrites": [
+    [
+      "The two models are not interchangeable here.  Loose coupling\nserves FFV2_ENCODING_PASSTHROUGH mirrors and NFSv3 storage\ndevices; every other encoding type requires a tight coupling\ncontrol protocol, because the chunk lifecycle depends on a\nmetadata-server-registered stateid and on the writer identity the\nstorage device checks against it ({{sec-ff_device_addr4}} states\nthe rule and {{sec-CHUNK_WRITE}} the dependency).  A deployment\nthat offers only loosely coupled storage devices can serve no\nencoding but PASSTHROUGH.\n\n",
+      "Encoding support and coupling are independent. A mirror using\nCHUNK operations requires an NFSv4.2 storage device implementing\nthose operations, regardless of its coupling model. NFSv3 storage\ndevices can serve only PASSTHROUGH mirrors. Loose coupling uses\nsynthetic credentials and anonymous data stateids; tight coupling\nuses the selected stateid control protocol. Neither an erasure\nencoding nor CHUNK support alone requires tight coupling.\n\n"
+    ],
+    [
+      "Three additional constraints narrow the valid set of",
+      "Two additional constraints narrow the valid set of"
+    ],
+    [
+      "-  When a mirror's encoding type uses CHUNK operations, the\n   corresponding storage device MUST be advertised with\n   ffv2dv_coupling having at least one tight coupling flag set\n   (FFV2_COUPLING_TIGHTLY_COUPLED or\n   FFV2_COUPLING_TRUSTED_STATEID, or both).  The chunk\n   lifecycle depends on the metadata-server-registered data\n   authorization stateid and the per-client identity conveyed to the data\n   server ({{sec-CHUNK_WRITE}}); a synthetic-uid-only storage\n   device has neither the trust-table entry required to\n   validate a presented stateid nor the client-id binding\n   required to authorize the writer, and therefore cannot\n   serve a non-PASSTHROUGH mirror.\n\nPASSTHROUGH is the only encoding that admits loose coupling\n(FFV2_COUPLING_SYNTHETIC_UIDS); every non-PASSTHROUGH encoding\nrequires ffv2dv_version = 4, ffv2dv_minorversion = 2, and at\nleast one tight coupling flag set in ffv2dv_coupling.\n",
+      "A mirror using CHUNK operations requires ffv2dv_version = 4 and\nffv2dv_minorversion = 2, with support for the required operations.\nIt MAY use FFV2_COUPLING_SYNTHETIC_UIDS or either tight coupling\nmodel. The selected coupling determines data authorization and\nfencing; it does not select which encoding can run.\n"
+    ],
+    [
+      "   under any coupling; a chunked mirror is always on a\n   tightly coupled storage device.",
+      "   under any coupling. Chunked mirrors can also use either\n   coupling model when the storage device supports the required\n   NFSv4.2 operations."
+    ],
+    [
+      "device can serve it -- every entry carrying\nFFV2_COUPLING_SYNTHETIC_UIDS for a non-PASSTHROUGH mirror, for\ninstance --",
+      "device can serve it -- every entry using NFSv3 or NFSv4.1\nfor a chunked mirror, for instance --"
+    ],
+    [
+      "For backend-only coupling, the backend protocol supplies equivalent\nwriter-identity validation.",
+      "For loose coupling, the metadata server assigns distinct writer\nidentifiers to concurrent writers of a file. Clients MUST use their\nassigned identifiers, but the anonymous stateid does not provide an\nauthenticated writer binding. The data server checks synthetic\ncredentials, file permissions, owner/guard consistency, and the\noriginating context specified in {{sec-system-model-retention-scope}}.\nA writer identifier is not an authorization credential. The metadata\nserver MUST NOT reassign an identifier while its private generations\nor custody remain unsettled.\n\nFor backend-only coupling, the backend protocol supplies equivalent\nwriter-identity validation."
+    ],
+    [
+      "then it MUST support all of the operations\nin {{tbl-protocol-ops}}.",
+      "then it MUST support the client CHUNK operations and the CHUNK_ESCROW\noperations in {{sec-new-ops}}. Imported trusted stateid operations\nare required only when FFV2_COUPLING_TRUSTED_STATEID is selected;\nCHUNK support alone does not require them."
+    ],
+    [
+      "It is RECOMMENDED to implement common access control methods at the",
+      "For a loosely coupled chunked data file, the data server MUST\nserialize a fencing change to the synthetic owner/group with CHUNK\nadmission. Before returning success for that change, it MUST prevent\nnew operations using the invalidated credentials and complete or\nterminate all CHUNK operations already admitted under them. This is\nthe chunk-file drain barrier; it is an additional requirement of the\nCHUNK protocol, not a consequence of ordinary NFS SETATTR alone.\n\nThe metadata server MUST establish that barrier on every affected\nstorage device before transferring custody or allowing conflicting\naccess. Rotating shared synthetic credentials fences all clients\nusing them. The metadata server MUST NOT distribute replacement\ncredentials for conflicting access until required settlement is\ncomplete. A device that cannot be fenced and drained MUST remain\nexcluded until those requirements can be met before reintroduction.\nFencing does not release chunk locks, discard private generations,\nor choose a transaction outcome. The metadata server uses the CHUNK\nescrow and repair operations to preserve custody and settle retained\nstate after the barrier.\n\nIt is RECOMMENDED to implement common access control methods at the"
+    ],
+    [
+      "For loose coupling and an NFSv4 storage device (necessarily a\nPASSTHROUGH mirror per {{sec-ff_device_addr4}}, since non-PASSTHROUGH\nencodings require tight coupling), the client MUST\nuse the anonymous stateid",
+      "For loose coupling and an NFSv4 storage device, including one\nserving chunked encodings over NFSv4.2, the client MUST use the\nanonymous stateid"
+    ],
+    [
+      "CHUNK protocol, not a consequence of ordinary NFS SETATTR alone.\n",
+      "CHUNK protocol, not a consequence of ordinary NFS SETATTR alone.\nThe fencing change MUST use an authenticated metadata-server control\ncontext authorized for the file. Before replying, the data server\nMUST atomically transfer affected client-held locks into durable,\nissuer-owned unassigned custody, without an unlocked interval. It\nMUST retain the originating private-owner associations, required\npredecessors, and the completed file fencing generation. Existing\nnamed escrow custody retains its identity. These records MUST\nsurvive to the durability floor of the held locks and retained data.\nCHUNK_ESCROW_ENUMERATE exposes the unassigned ranges after recovery;\nCHUNK_ESCROW_INSTALL names them under the current authorized issuer\nincarnation before adoption. This transition does not itself grant\naccess to a replacement client or settle a private generation.\n"
+    ],
+    [
+      "For a loosely coupled chunked data file, the data server MUST\nserialize a fencing change to the synthetic owner/group with CHUNK\nadmission.",
+      "For a loosely coupled chunked data file, a synthetic-credential\nfence MUST replace both the synthetic owner and group with fresh\nvalues in one SETATTR. Those values MUST NOT re-enable credentials\nof any still-possible obsolete request. The data server MUST\nserialize the fence with all CHUNK admission for that file and\nretire every old file-generation context, including readers and\nwriters. It MUST advance a persistent file fencing generation\natomically with the change, so the new value remains distinguishable\nacross restart. A partial owner/group change does not establish this\nwhole-file fence or its custody-transfer barrier."
+    ],
+    [
+      "context authorized for the file. Before replying, the data server\nMUST atomically transfer",
+      "context authorized for the file. That control clientid MUST be\nbound to the current issuer incarnation and an unexpired escrow\nepoch by successful CHUNK_ESCROW_TAKEOVER, including its renewal\nform. After issuer authorization and before any owner/group or\ncustody effect, the data server MUST reject an unbound, stale, or\nexpired context with NFS4ERR_STALE_MDS_EPOCH. This profile adds that\nerror to SETATTR for the chunk-file fencing change. The fence and\nan epoch advance MUST serialize so an obsolete context cannot\ncomplete a fencing change after successful takeover.\nBefore replying, the data server MUST atomically transfer"
+    ],
+    [
+      "across restart. A partial owner/group change does not establish this\nwhole-file fence or its custody-transfer barrier.",
+      "across restart. A change to either synthetic owner/group field in\nthis configured profile MUST satisfy these whole-file fencing\nrequirements. The data server MUST reject a partial rotation with\nNFS4ERR_INVAL before changing owner/group or custody state."
+    ]
+  ]
+}

@@ -1,30 +1,35 @@
-<!-- regenerate: on (set to off if you edit this file) -->
-
 # Parallel NFS (pNFS) Flexible File Layout Version 2
 
-This is the working area for the IETF [NFSV4 Working Group](https://datatracker.ietf.org/group/nfsv4/documents/) Internet-Draft, "Parallel NFS (pNFS) Flexible File Layout Version 2".
+This is the continuing base specification, draft-haynes-nfsv4-flexfiles-v2.
+Revision -10 retains the layout core and references the extracted
+companion specifications. The original name and revision history are
+preserved. The monolithic source is available at commit c3bf1ac8c101.
 
-* [Editor's Copy](https://ietf-wg-nfsv4.github.io/flexfiles-v2/#go.draft-haynes-nfsv4-flexfiles-v2.html)
-* [Datatracker Page](https://datatracker.ietf.org/doc/draft-haynes-nfsv4-flexfiles-v2)
-* [Working Group Draft](https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2)
-* [Compare Editor's Copy to Working Group Draft](https://ietf-wg-nfsv4.github.io/flexfiles-v2/#go.draft-haynes-nfsv4-flexfiles-v2.diff)
+## Build
 
+Use make for paginated text and HTML, make pdf for the matching PDF,
+and make next for numbered XML and text suitable for submission.
+The XDR declarations in this base and the chunk document are
+interdependent; see their XDR Assembly sections.
 
-## Contributing
+## Active family
 
-See the
-[guidelines for contributions](https://github.com/ietf-wg-nfsv4/flexfiles-v2/blob/main/CONTRIBUTING.md).
+- [draft-haynes-nfsv4-trusted-stateids](https://github.com/loghyr/trusted-stateids)
+- [draft-haynes-nfsv4-flexfiles-v2](https://github.com/ietf-wg-nfsv4/flexfiles-v2)
+- [draft-haynes-nfsv4-flexfiles-v2-requirements](https://github.com/loghyr/flexfiles-v2-requirements)
+- [draft-haynes-nfsv4-flexfiles-v2-chunks](https://github.com/loghyr/flexfiles-v2-chunks)
+- [draft-haynes-nfsv4-flexfiles-v2-encoding-registry](https://github.com/loghyr/flexfiles-v2-encoding-registry)
+- [draft-haynes-nfsv4-flexfiles-v2-rs-vandermonde](https://github.com/loghyr/flexfiles-v2-rs-vandermonde)
+- [draft-haynes-nfsv4-flexfiles-v2-mojette](https://github.com/loghyr/flexfiles-v2-mojette)
+- [draft-haynes-nfsv4-flexfiles-v2-passthrough](https://github.com/loghyr/flexfiles-v2-passthrough)
+- [draft-haynes-nfsv4-flexfiles-v2-replicated](https://github.com/loghyr/flexfiles-v2-replicated)
+- [draft-haynes-nfsv4-flexfiles-v2-xor-parity](https://github.com/loghyr/flexfiles-v2-xor-parity)
+- [draft-haynes-nfsv4-flexfiles-v2-linux-md-raid](https://github.com/loghyr/flexfiles-v2-linux-md-raid)
+- [draft-haynes-nfsv4-flexfiles-v2-proxy-server](https://github.com/ietf-wg-nfsv4/flexfiles-v2-proxy-server)
+- [draft-haynes-nfsv4-flexfiles-v2-delta-writes](https://github.com/ietf-wg-nfsv4/flexfiles-v2-delta-writes)
 
-The contributing file also has tips on how to make contributions, if you
-don't already know how to do that.
-
-## Command Line Usage
-
-Formatted text and HTML versions of the draft can be built using `make`.
-
-```sh
-$ make
-```
-
-Command line usage requires that you have the necessary software installed.  See
-[the instructions](https://github.com/martinthomson/i-d-template/blob/main/doc/SETUP.md).
+The separately named flexfiles-v2-layout extraction candidate is retired.
+Trusted Stateids and Requirements are independent publication groups.
+The remaining eleven documents form one normative dependency component.
+The publication plan and reference checker are maintained in
+[Requirements](https://github.com/loghyr/flexfiles-v2-requirements).

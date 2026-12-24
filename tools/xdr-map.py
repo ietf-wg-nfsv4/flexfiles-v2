@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Report XDR allocations across the flexible file v2 layout draft family.
 
-Reads the XDR blocks out of the four drafts and prints the operation,
+Reads the XDR blocks out of the base, chunks, control, and companion drafts and prints the operation,
 callback, and error-code ledgers, plus any name or value collision.
 Exits non-zero if a collision is found, so it can gate a publish.
 
@@ -25,6 +25,7 @@ args = parser.parse_args()
 ROOT = os.path.abspath(args.root)
 
 DOCS = [
+    ('chunks', 'flexfiles-v2-chunks/draft-haynes-nfsv4-flexfiles-v2-chunks.md'),
     ('base', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..',
                          'draft-haynes-nfsv4-flexfiles-v2.md')),
     ('trust', os.path.abspath(args.trusted_stateids) if args.trusted_stateids else
