@@ -29,7 +29,13 @@ interdependent; see their XDR Assembly sections.
 - [draft-haynes-nfsv4-flexfiles-v2-delta-writes](https://github.com/ietf-wg-nfsv4/flexfiles-v2-delta-writes)
 
 The separately named flexfiles-v2-layout extraction candidate is retired.
-Trusted Stateids and Requirements are independent publication groups.
-The remaining eleven documents form one normative dependency component.
+The six planned tracks are Trusted Stateids; Requirements; Registry
+and six encoding specifications; Base and Chunks; Proxy Server; and
+Delta Writes. The encoding track is independent of the consuming
+protocols. Proxy and Delta depend on the core, without a dependency
+from core to either extension. Base and Chunks form the only
+multi-document normative cycle. Exact edges and submission versions
+are recorded in the Requirements repository's PUBLICATION-PLAN.md
+and PUBLICATION-PLAN.json.
 The publication plan and reference checker are maintained in
 [Requirements](https://github.com/loghyr/flexfiles-v2-requirements).

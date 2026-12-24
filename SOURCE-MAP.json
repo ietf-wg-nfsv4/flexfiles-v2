@@ -274,9 +274,12 @@
     },
     {
       "heading": "Encoding Type Interoperability",
-      "owner": "layout",
       "level": 3,
-      "sha256": "f38418cb0239baa0e7ad24d249432327ccadb51a75c6fb3666c4a82317f32ac1"
+      "sha256": "f38418cb0239baa0e7ad24d249432327ccadb51a75c6fb3666c4a82317f32ac1",
+      "owners": [
+        "layout",
+        "encoding-registry"
+      ]
     },
     {
       "heading": "ffv2_layout4",
@@ -463,6 +466,42 @@
       "owner": "layout",
       "level": 3,
       "sha256": "f82c05b8fa6a238e399659272191a9f163d6863133adc47c7f12fd382d2ebbee"
+    },
+    {
+      "heading": "Mixing of Encoding Types",
+      "level": 2,
+      "sha256": "cbe3c27ed17a68ffd074e2c1ed558d93d43bd82ec38de159c3f2e7cb39ef137a",
+      "owners": [
+        "layout",
+        "proxy-server"
+      ]
+    },
+    {
+      "heading": "Steady-state heterogeneous mirrors",
+      "level": 3,
+      "sha256": "f70d763eea73b075f53ca74f8f1062848523a5fa20c77926e506903b8433a3ee",
+      "owners": [
+        "layout",
+        "proxy-server"
+      ]
+    },
+    {
+      "heading": "FFV2_ENCODING_PASSTHROUGH",
+      "level": 2,
+      "sha256": "4ec057ac72f35585097dfd6739062f8593f18bb0ab50929adfe575b9102412a0",
+      "owners": [
+        "layout",
+        "passthrough"
+      ]
+    },
+    {
+      "heading": "FFV2_ENCODING_REPLICATED",
+      "level": 2,
+      "sha256": "64e4c9f4a47c49fc8933d3bae423a0165f576ec9f908ae34d08b66854637b9ab",
+      "owners": [
+        "layout",
+        "replicated"
+      ]
     },
     {
       "heading": "Flexible File Version 2 Layout Type Return",
@@ -686,5 +725,87 @@
       "across restart. A partial owner/group change does not establish this\nwhole-file fence or its custody-transfer barrier.",
       "across restart. A change to either synthetic owner/group field in\nthis configured profile MUST satisfy these whole-file fencing\nrequirements. The data server MUST reject a partial rotation with\nNFS4ERR_INVAL before changing owner/group or custody state."
     ]
+  ],
+  "independent_track_rewrites": [
+    [
+      "All RS shards (data and parity) are exactly shard_len bytes.  This\nsimplifies the CHUNK operation protocol: chunk_size is exactly the\nshard size for all mirrors.",
+      "All RS shards (data and parity) are exactly shard_len bytes.\n\nFor FFV2_ENCODING_RS_VANDERMONDE, chunk_size is exactly the\nshard size for all mirrors. The shard serialization is defined in\n{{I-D.haynes-nfsv4-flexfiles-v2-rs-vandermonde}}."
+    ],
+    [
+      "All XOR_PARITY shards (data and parity) are exactly shard_len\nbytes.  chunk_size equals shard_len for every mirror in the\nlayout.  Total storage overhead is `1/k` of payload.",
+      "All XOR_PARITY shards (data and parity) are exactly shard_len\nbytes. Total storage overhead is `1/k` of payload.\n\nFor FFV2_ENCODING_XOR_PARITY, chunk_size equals shard_len\nfor every mirror in the layout. The shard serialization is\ndefined in {{I-D.haynes-nfsv4-flexfiles-v2-xor-parity}}."
+    ],
+    [
+      "All LINUX_MD_RAID shards (data, P, Q) are exactly shard_len\nbytes.  chunk_size equals shard_len for every mirror in the\nlayout.  Total storage overhead is `2/k` of payload.  The\nworked configurations are those of RS_VANDERMONDE at m = 2:\nsee {{tbl-rs-shards}}.",
+      "All LINUX_MD_RAID shards (data, P, Q) are exactly shard_len\nbytes. Total storage overhead is `2/k` of payload.  The\nworked configurations are those of RS_VANDERMONDE at m = 2:\nsee {{tbl-rs-shards}}.\n\nFor FFV2_ENCODING_LINUX_MD_RAID, chunk_size equals shard_len\nfor every mirror in the layout. The shard serialization is\ndefined in {{I-D.haynes-nfsv4-flexfiles-v2-linux-md-raid}}."
+    ],
+    [
+      "This document introduces the 'Flexible File Version 2 Layout Type\nErasure Encoding Type Registry'.  The registry uses a 32-bit value\nspace partitioned into ranges based on the intended scope of the\nencoding type (see {{tbl-coding-ranges}}).",
+      "This document introduces the 'Flexible File Version 2 Layout Type\nErasure Encoding Type Registry'.  Allocation policies use {{!RFC8126}}. The registry uses a 32-bit value\nspace partitioned into ranges based on the intended scope of the\nencoding type (see {{tbl-coding-ranges}})."
+    ],
+    [
+      "The wire-level coordination that makes a heterogeneous mirror\nset safe to operate -- in particular, the rule that a client\narriving during a transition sees a single layout naming the\nproxy server rather than two layouts naming the source and\ndestination encodings, and the rule that the metadata server's\ncommit of a transition is a single transaction -- is specified\nin the proxy server draft\n({{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}}), in the\nsections \"Layout Shape During a Proxy Operation\" and \"Atomic\ncommit on PROXY_DONE\".  This document specifies the per-mirror\nencoding naming primitive; the proxy server document specifies\nthe transactional machinery that uses it.",
+      "The mixed-encoding layout primitive is defined in\n{{fig-example_mixing}}. During a proxy-mediated transition, a client\nreceives a single layout naming the proxy server, rather than separate\nlayouts naming the source and destination encodings. The metadata\nserver commits the transition as a single transaction, as specified\nin {{sec-layout-shape}} and {{sec-atomic-commit}} of this document."
+    ],
+    [
+      "The two-mirror layout shown in {{fig-example_mixing}} is the\nfile's full mirror set as known to the metadata server.  A\nclient that arrives during the assimilation or migration window\nabove does not necessarily receive that layout; per the\nproxy server draft, the client gets a single layout naming the\nproxy server as a single endpoint, and the proxy server selects\nwhich of the file's\nmirrors to read from or write to on the client's behalf.  The\ntwo-mirror view in this section describes the metadata server's\nbookkeeping during the transition; the client directs its I/O\nto a single endpoint.",
+      "The two-mirror layout in {{fig-example_mixing}} represents the\nmetadata server's full mirror set. During a proxy-mediated assimilation\nor migration, an arriving client instead receives a layout naming the\nproxy server as its single endpoint. The proxy server selects which\nof the file's mirrors to read or write on the client's behalf."
+    ],
+    [
+      "In this steady-state case, no proxy server mediated transition\nmachinery is involved.  The client receives a layout\nenumerating the mirrors at different `ffv2m_coding` values and\nroutes chunk operations to the appropriate data server per\nsegment (or, if the client cannot speak one of the encodings,\nrequests proxy mediation per the proxy server draft's section\n\"Encoding Translation for Encoding-Ignorant Clients\"\n({{?I-D.haynes-nfsv4-flexfiles-v2-proxy-server}})).  The layout\nmachinery that supports this case is exactly the per-mirror\nencoding naming primitive described above; no additional protocol\nelements are required to express it.",
+      "In this steady-state case, the client receives a layout\nenumerating the mirrors at different `ffv2m_coding` values and\nroutes chunk operations to the appropriate data server per segment.\nA client that does not support an advertised encoding follows the\nnegotiation rules in {{sec-encoding-negotiation}}. The per-mirror\nencoding naming primitive describes this case without additional\nprotocol elements.\n\nA client that cannot access one of the encodings in a heterogeneous\nmirror set can use the encoding translation provided by\n{{sec-encoding-translation}}. This applies to steady-state layouts\nas well as transitions; the base layout's encoding negotiation rules\nremain applicable."
+    ],
+    [
+      "Concurrent writers on disjoint regions:\n:  A specialization of the concurrent-writers mode above,\ntargeting Use Case 3 (multiple writers, disjoint regions --\nthe HPC checkpoint pattern) in {{sec-use-cases}}.  The wire\nprimitives are the same as the concurrent-writers mode\n(cwa_guard set, chunk_guard4 CAS), but the deployment relies\non block alignment to keep per-chunk contention rare despite a\nhigh overall writer count.  Contention that does occur is\nresolved via the deterministic tiebreaker rule defined in\n{{sec-chunk_guard4}}, so racing writers get a stable winner\nacross the mirror set without additional round trips.\nDeployments that use an XOR-based erasure encoding and\nexpect frequent small edits from this workload class MAY\nadditionally use the delta-write protocol defined in\n{{I-D.haynes-nfsv4-flexfiles-v2-delta-writes}}, which lets\nthe client forward per-projection XOR deltas directly to\neach data server, avoiding client-side read-modify-write of\nthe full stripe on the small-edit path.",
+      "Concurrent writers on disjoint regions:\n:  A specialization of the concurrent-writers mode above,\ntargeting Use Case 3 (multiple writers, disjoint regions --\nthe HPC checkpoint pattern) in {{sec-use-cases}}.  The wire\nprimitives are the same as the concurrent-writers mode\n(cwa_guard set, chunk_guard4 CAS), but the deployment relies\non block alignment to keep per-chunk contention rare despite a\nhigh overall writer count.  Contention that does occur is\nresolved via the deterministic tiebreaker rule defined in\n{{sec-chunk_guard4}}, so racing writers get a stable winner\nacross the mirror set without additional round trips.\n\nDeployments that use an XOR-based erasure encoding and\nexpect frequent small edits from this workload class MAY\nadditionally use the delta-write protocol defined in\n{{I-D.haynes-nfsv4-flexfiles-v2-delta-writes}}, which lets\nthe client forward per-projection XOR deltas directly to\neach data server, avoiding client-side read-modify-write of\nthe full stripe on the small-edit path."
+    ],
+    [
+      "parameter ranges typical of flexible file v2 layout deployments (high redundancy,\nwide stripes)",
+      "parameter ranges with high redundancy and wide stripes"
+    ]
+  ],
+  "binding_moves": [
+    {
+      "from": "encoding-registry",
+      "to": "layout",
+      "heading": "Mixing of Encoding Types",
+      "sha256": "64ba5ab39054e7289c30b9ca90b3aeaab129dfdf5d03b077c0da7694bf0f5910"
+    },
+    {
+      "from": "layout",
+      "to": "encoding-registry",
+      "heading": "Encoding Type Interoperability",
+      "sha256": "23809388dd58fe18687fc55145fcad486624cea068b1fb33d8d2175706b7c34e"
+    },
+    {
+      "from": "passthrough",
+      "to": "layout",
+      "heading": "FFV2_ENCODING_PASSTHROUGH",
+      "sha256": "b0c3a9b359e7bb2b36f0bfa4974829c593765d79ae0e3cfc7a18c1f805ed5207",
+      "derived_codec": "byte identity and replication properties"
+    },
+    {
+      "from": "replicated",
+      "to": "layout",
+      "heading": "FFV2_ENCODING_REPLICATED",
+      "sha256": "d324e6418977ce148e1376721244f7164892a30090c3a4c30259e46eb0edb48e",
+      "derived_codec": "byte identity and replication properties"
+    },
+    {
+      "from": "xor-parity",
+      "to": "chunks",
+      "heading": "XOR_PARITY chunk-size binding"
+    },
+    {
+      "from": "linux-md-raid",
+      "to": "chunks",
+      "heading": "LINUX_MD_RAID chunk-size binding"
+    },
+    {
+      "from": "mojette",
+      "to": "chunks",
+      "heading": "Mojette chunk sizing",
+      "sha256": "ab56cbe443accd81f63e388edb72e48b12fd6b8ab7952e29560a11115ab029fc"
+    }
   ]
 }

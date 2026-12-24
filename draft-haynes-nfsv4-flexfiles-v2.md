@@ -40,8 +40,7 @@ normative:
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-chunks-00
     display: CHUNKS
   I-D.haynes-nfsv4-flexfiles-v2-encoding-registry:
-    title: Encoding Framework and Registry for the Flexible File Version 2 Layout
-      Type
+    title: Encoding Framework and Registry
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -51,7 +50,7 @@ normative:
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-encoding-registry-00
     display: ENCODINGS
   I-D.haynes-nfsv4-flexfiles-v2-linux-md-raid:
-    title: Linux md RAID Encoding for the Flexible File Version 2 Layout Type
+    title: Linux md RAID Encoding
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -61,8 +60,7 @@ normative:
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-linux-md-raid-00
     display: LINUX-MD
   I-D.haynes-nfsv4-flexfiles-v2-mojette:
-    title: Mojette Transform Encodings for the Flexible File Version 2 Layout
-      Type
+    title: Mojette Transform Encodings
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -72,7 +70,7 @@ normative:
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-mojette-00
     display: MOJETTE
   I-D.haynes-nfsv4-flexfiles-v2-passthrough:
-    title: PASSTHROUGH Encoding for the Flexible File Version 2 Layout Type
+    title: PASSTHROUGH Encoding
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -81,17 +79,8 @@ normative:
     date: '2026-12-24'
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-passthrough-00
     display: PASSTHROUGH
-  I-D.haynes-nfsv4-flexfiles-v2-proxy-server:
-    title: Proxy-Driven Server for Flexible Files Version 2
-    author:
-    - ins: T. Haynes
-      name: Thomas Haynes
-    seriesinfo:
-      Internet-Draft: draft-haynes-nfsv4-flexfiles-v2-proxy-server-05
-    date: '2026-12-24'
-    target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-proxy-server-05
   I-D.haynes-nfsv4-flexfiles-v2-replicated:
-    title: REPLICATED Encoding for the Flexible File Version 2 Layout Type
+    title: REPLICATED Encoding
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -101,8 +90,7 @@ normative:
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-replicated-00
     display: REPLICATED
   I-D.haynes-nfsv4-flexfiles-v2-rs-vandermonde:
-    title: Reed-Solomon Vandermonde Encoding for the Flexible File Version 2
-      Layout Type
+    title: Reed-Solomon Vandermonde Encoding
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -112,7 +100,7 @@ normative:
     target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-rs-vandermonde-00
     display: RS
   I-D.haynes-nfsv4-flexfiles-v2-xor-parity:
-    title: XOR Parity Encoding for the Flexible File Version 2 Layout Type
+    title: XOR Parity Encoding
     author:
     - ins: T. Haynes
       name: Thomas Haynes
@@ -150,6 +138,15 @@ informative:
     - org: dCache collaboration (DESY, Fermilab, NDGF)
     target: https://dcache.org/
     date: false
+  I-D.haynes-nfsv4-flexfiles-v2-proxy-server:
+    title: Proxy-Driven Server for Flexible Files Version 2
+    author:
+    - ins: T. Haynes
+      name: Thomas Haynes
+    seriesinfo:
+      Internet-Draft: draft-haynes-nfsv4-flexfiles-v2-proxy-server-05
+    date: '2026-12-24'
+    target: https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-proxy-server-05
   I-D.haynes-nfsv4-flexfiles-v2-requirements:
     title: Requirements and Rationale for the Flexible File Version 2 Layout
       Type
@@ -275,7 +272,7 @@ Semantically, however, the flexible file v2 layout is a superset
 of the flexible file v1 layout: any flexible file v1 layout has
 a natural flexible file v2 layout representation using a single
 FFV2_ENCODING_PASSTHROUGH mirror (see
-{{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-passthrough}}), with the flexible file v1 layout's
+{{sec-ffv2-passthrough-binding}}), with the flexible file v1 layout's
 data servers mapped into ffv2_stripes4 and the flexible file v1
 layout's layout-level ffl_stripe_unit mapped into per-mirror
 ffv2m_striping_unit_size and ffv2m_striping.  The reverse does
@@ -1214,7 +1211,7 @@ authenticate the issuer. A separate ordinary data-client role MUST
 use a different clientid and its sessions; it does not acquire
 control authority.
 Escrow operations retain their authorization and error-selection
-rules in {{Section 14.4 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}.
+rules in {{Section 15.4 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}.
 
 The same authenticated metadata server connection can carry escrow
 operations specified in {{Section 11 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}. Their own authority and
@@ -1727,7 +1724,7 @@ encoding types selected by this layout fall into two groups:
    on-ramp from flexible file v1 layout.  It uses NFSv3 WRITE / READ
    or NFSv4 READ / WRITE directly against each replica's data server.
    No CHUNK_WRITE, no CHUNK_READ, no per-chunk CRC.  See
-   {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-passthrough}}.
+   {{sec-ffv2-passthrough-binding}}.
 
 -  Every other standards-track encoding (any FFV2_ENCODING_*
    value other than FFV2_ENCODING_PASSTHROUGH; see
@@ -1798,18 +1795,7 @@ a heterogeneous mirror set in sync; the protocol does not
 require client awareness of which encoding produced which
 mirror beyond what the layout already states.
 
-The wire-level coordination that makes a heterogeneous mirror
-set safe to operate -- in particular, the rule that a client
-arriving during a transition sees a single layout naming the
-proxy server rather than two layouts naming the source and
-destination encodings, and the rule that the metadata server's
-commit of a transition is a single transaction -- is specified
-in the proxy server document
-({{I-D.haynes-nfsv4-flexfiles-v2-proxy-server}}), in the
-sections "Layout Shape During a Proxy Operation" and "Atomic
-commit on PROXY_DONE".  This document specifies the per-mirror
-encoding naming primitive; the proxy server document specifies
-the transactional machinery that uses it.
+
 
 The full description of each encoding type is deferred to its
 own section.  The mapping between the enum values above and
@@ -1817,16 +1803,16 @@ those sections is:
 
 | Value | Encoding type                        | Description                                              | Section                        |
 |------:|--------------------------------------|----------------------------------------------------------|--------------------------------|
-| 1     | FFV2_ENCODING_PASSTHROUGH            | On-ramp from the flexible file v1 layout; direct NFSv3/v4 I/O, no chunk envelope | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-passthrough}}   |
+| 1     | FFV2_ENCODING_PASSTHROUGH            | On-ramp from the flexible file v1 layout; direct NFSv3/v4 I/O, no chunk envelope | {{sec-ffv2-passthrough-binding}}   |
 | 2     | FFV2_ENCODING_MOJETTE_SYSTEMATIC     | Discrete Radon projections, systematic (data shards passed through) | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-mojette}}       |
 | 3     | FFV2_ENCODING_MOJETTE_NON_SYSTEMATIC | Discrete Radon projections, non-systematic (all shards transformed) | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-mojette}}       |
 | 4     | FFV2_ENCODING_RS_VANDERMONDE         | Reed-Solomon Vandermonde over GF(2^8); arbitrary (k, m)  | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-rs-vandermonde}}            |
-| 5     | FFV2_ENCODING_REPLICATED               | Chunked replication; N-way redundancy at N x storage      | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-replicated}}      |
+| 5     | FFV2_ENCODING_REPLICATED               | Chunked replication; N-way redundancy at N x storage      | {{sec-ffv2-replicated-binding}}      |
 | 6     | FFV2_ENCODING_XOR_PARITY             | Single-parity RAID-5 shape; k + 1, m=1, pure XOR            | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-xor-parity}}    |
 | 7     | FFV2_ENCODING_LINUX_MD_RAID          | Linux md/raid6 P + Q double-parity; k + 2, m=2, GF(2^8)       | {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-linux-md-raid}} |
 {: #tbl-encoding-type-sections title="Encoding type value to section mapping"}
 
-### Encoding Type Interoperability {#encoding-type-interoperability}
+### Encoding Binding Contract {#sec-encoding-binding-contract}
 
 The data servers do not interpret erasure-coded data -- they store and
 return opaque chunks.  The NFS wire protocol likewise does not depend
@@ -1835,32 +1821,7 @@ one encoding type MUST be able to read it back, and a different
 client implementation MUST be able to read data written by the first
 client if both claim to support the same encoding type.
 
-This interoperability requirement means that each registered
-encoding type MUST fully specify the encoding and decoding
-mathematics such that two independent implementations produce
-byte-identical encoded output for the same input.  The specification
-of a new encoding type MUST include one of the following:
-
-1. A complete mathematical specification of the encoding and decoding
-   algorithms, including all parameters (e.g., field polynomial,
-   matrix construction, element size) sufficient for an independent
-   implementation to produce interoperable results.
-
-2. A reference to a published patent or pending patent application
-   that contains the algorithm specification.  Implementors can then
-   evaluate the licensing terms and decide whether to support the
-   encoding type.
-
-3. A declaration that the encoding type is a proprietary
-   implementation.  In this case, the encoding type name SHOULD
-   include an organizational prefix (e.g.,
-   FFV2_ENCODING_ACME_FOOBAR) to signal that interoperability is
-   limited to implementations licensed by that organization.
-
-Option 1 is RECOMMENDED for encoding types intended for broad
-interoperability.  Options 2 and 3 allow vendors to register encoding
-types for use within their own ecosystems while preserving the
-encoding type namespace.
+The registration contract is specified in {{Section 3.1 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}.
 
 The rationale for this requirement is that erasure coding moves
 computation from the server to the client.  If the client cannot
@@ -2394,7 +2355,7 @@ per-mirror fields:
   (see {{fig-ffv2_encoding_type4}}).  This enables a single
   layout to carry mirrors under different encodings
   (e.g., a PASSTHROUGH mirror alongside a Reed-Solomon
-  mirror over the same file; see {{Section 3 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}) --
+  mirror over the same file; see {{fig-example_mixing}}) --
   the transition-window and per-mirror-optimization patterns
   that motivated the flexible file v2 layout.
 - ffv2m_striping and ffv2m_striping_unit_size: pull the
@@ -3839,6 +3800,349 @@ File Version 2 Layout Type.  By querying it, the client can determine
 the data block size it is to use when coding the data blocks to
 chunks.
 
+# Encoding Protocol Bindings {#sec-encoding-bindings}
+
+## Mixing of Encoding Types
+
+Multiple encoding types can be present in a Flexible File Version 2
+Layout Type layout.  The ffv2_layout4 has an array of ffv2_mirror4,
+each of which has a ffv2_encoding_type4.  Mixing encoding types in a single file's mirror set addresses
+several use cases:
+
+Assimilation and export:
+
+: assimilation of a non-erasure-coded file into an
+  erasure-coded representation, or export of an erasure-coded
+  file to a non-erasure-coded representation.
+
+Online migration between encodings:
+
+: for example, from a Reed-Solomon Vandermonde encoding to a
+  Mojette systematic encoding when a read-access-pattern change
+  makes the new encoding a better fit.  Both representations
+  remain addressable through the layout throughout the
+  transition.
+
+Cross-encoding recovery:
+
+: when one encoding loses data to a correlated failure mode
+  (an encoding implementation bug, a memory-corruption pattern
+  that affects parity shards identically), a second mirror in
+  a different encoding provides an independent recovery
+  path.
+
+Client-capability routing:
+
+: a proxy server sees the full mirror set and chooses between
+  encodings on behalf of clients that do not implement every
+  encoding the file is represented in.
+
+Consider a layout that exposes a file in two encodings
+simultaneously: a PASSTHROUGH mirror over the original byte
+stream and a Reed-Solomon Vandermonde
+(FFV2_ENCODING_RS_VANDERMONDE) mirror with 4 active data shards
+plus 2 parity data servers.  A layout for such a
+file might appear as in {{fig-example_mixing}}.  Both
+representations are active and addressable through the layout
+simultaneously.  This is the transition-window pattern: a file
+may transiently span encodings while it is being assimilated
+from a non-flexible-file-v2 source or migrated between
+encodings.  Steady
+state is homogeneous; the multi-encoding window is what the
+protocol must accommodate.
+
+The active mirrors serve different access patterns concurrently:
+
+- A client that speaks only the file-layout READ path issues
+  READ ({{Section 18.22 of RFC8881}}) calls to index 0 (the
+  PASSTHROUGH mirror).
+
+- A client that speaks the chunked path issues CHUNK_READ calls to index 1 (the RS_VANDERMONDE
+  mirror).
+
+- A proxy server fronting legacy clients chooses between the two
+  encodings on the client's behalf.
+
+All three patterns coexist during the transition.
+
+~~~ art
+ +-----------------------------------------------------+
+ | ffv2_layout4:                                       |
+ +-----------------------------------------------------+
+ |     ffv2l_mirrors[0]:                               |
+ |         ffv2s_data_servers:                         |
+ |             ffv2_data_server4[0]                    |
+ |                 ffv2ds_flags: 0                     |
+ |         ffv2m_coding: FFV2_ENCODING_PASSTHROUGH     |
+ +-----------------------------------------------------+
+ |     ffv2l_mirrors[1]:                               |
+ |         ffv2s_data_servers:                         |
+ |             ffv2_data_server4[0]                    |
+ |                 ffv2ds_flags: FFV2_DS_FLAGS_ACTIVE  |
+ |             ffv2_data_server4[1]                    |
+ |                 ffv2ds_flags: FFV2_DS_FLAGS_ACTIVE  |
+ |             ffv2_data_server4[2]                    |
+ |                 ffv2ds_flags: FFV2_DS_FLAGS_ACTIVE  |
+ |             ffv2_data_server4[3]                    |
+ |                 ffv2ds_flags: FFV2_DS_FLAGS_ACTIVE  |
+ |             ffv2_data_server4[4]                    |
+ |                 ffv2ds_flags: FFV2_DS_FLAGS_PARITY  |
+ |             ffv2_data_server4[5]                    |
+ |                 ffv2ds_flags: FFV2_DS_FLAGS_PARITY  |
+ |     ffv2m_coding: FFV2_ENCODING_RS_VANDERMONDE      |
+ +-----------------------------------------------------+
+~~~
+{: #fig-example_mixing title="Example of Mixed Encoding Types in a Layout" }
+
+When performing I/O via a FFV2_ENCODING_PASSTHROUGH encoding type,
+the non-transformed data will be used; whereas with any of the
+chunked encoding types (any FFV2_ENCODING_* value other than
+FFV2_ENCODING_PASSTHROUGH; see {{Section 6 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}), a metadata
+header and transformed block will be sent.  Further, when reading data from the
+instance files, the client MUST be prepared to have one of the
+encoding types supply data and the other type not to supply data.
+I.e., the CHUNK_READ call to the data servers in mirror 1 might
+return rlr_eof set to true (see {{Section 11.7.2 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}), which
+indicates that there is no data, where the READ call to the
+data server in mirror 0 might return eof to be false, which
+indicates that there is data.  The client MUST determine that
+there is in fact data.  An example use case is the active
+assimilation of a file to ensure integrity.  As the client is
+helping to translate the file to the new coding scheme, it is
+actively modifying the file.  As such, it might be sequentially
+reading the file in order to translate.  The READ calls to
+mirror 0 would be returning data and the CHUNK_READ calls to
+mirror 1 would not be returning data.  As the client overwrites
+the file, the WRITE call and CHUNK_WRITE call would have data
+sent to all of the data servers.  Finally, if the client reads
+back a section which had been modified earlier, both the READ
+and CHUNK_READ calls would return data.
+
+
+
+### Steady-state heterogeneous mirrors {#sec-steady-state-heterogeneous}
+
+The transition-window patterns above (assimilation, migration,
+repair) are the most visible motivations for heterogeneous
+mirror sets, but they are not the only ones.  A file's mirror
+set MAY be heterogeneous in steady state -- where no transition
+is in progress and no transition is planned -- when the
+deployment's storage pools have different encoding capabilities
+and the file is too large to fit in any single pool.
+
+Consider an operator with three 100-TB storage pools.  Pool A
+is a set of NFSv3-only data servers, which is a hard capability
+constraint: the chunked encodings require NFSv4.2's CHUNK
+operations, so an NFSv3-only pool can hold data only under an
+FFV2_ENCODING_PASSTHROUGH mirror.  Pools B and C are NFSv4.2
+data servers, which are encoding-agnostic at the wire level
+(CHUNK_READ and CHUNK_WRITE just move opaque chunk payloads;
+the encoding transform is client-side).  The operator, however,
+has chosen to write Pool B under FFV2_ENCODING_RS_VANDERMONDE
+and Pool C under FFV2_ENCODING_MOJETTE_SYSTEMATIC -- a policy
+decision motivated by durability diversity (hedging against a
+correlated failure in any single encoder implementation) and by
+per-workload fit (each encoding's reconstruction cost and
+failure-tolerance profile suits a different tenant on that pool).
+
+A 250-TB file cannot fit in any single pool.  Striping the file
+across all three pools is forced by capacity arithmetic: 250 >
+100.  Because bytes in each pool were written under the pool's
+chosen encoding, the layout for this file MUST name the actual
+per-mirror `ffv2_encoding_type4` so that clients decode each
+segment correctly: PASSTHROUGH for the Pool A segment,
+RS_VANDERMONDE for the Pool B segment, MOJETTE_SYSTEMATIC for
+the Pool C segment.  The heterogeneity is not a transition
+window; it is the permanent consequence of striping across
+pools whose bytes were written under different operator-chosen
+encodings.
+
+In this steady-state case, the client receives a layout
+enumerating the mirrors at different `ffv2m_coding` values and
+routes chunk operations to the appropriate data server per segment.
+A client that does not support an advertised encoding follows the
+negotiation rules in {{sec-encoding-negotiation}}. The per-mirror
+encoding naming primitive describes this case without additional
+protocol elements.
+
+The transient case (one file moving between encodings) and the
+steady-state case (one file permanently striped across
+heterogeneous pools) share a single wire primitive: an
+`ffv2l_mirrors` array that admits mixed `ffv2_encoding_type4`
+values.  Removing that primitive would foreclose both cases
+and would force one of three workarounds: (a) split the
+250-TB file into three independently-named files (loses
+single-namespace semantics), (b) require every pool to
+implement every encoding (forces a single-vendor or
+single-implementation procurement story), or (c) require an
+always-on transcoding proxy in front of every read and write
+(re-introduces the centralized data-plane that the
+proxy server role is scoped to avoid in steady state).  None
+of these alternatives address the steady-state case while
+preserving the transition-window flexibility this document
+specifies.
+
+
+## FFV2_ENCODING_PASSTHROUGH {#sec-ffv2-passthrough-binding}
+
+FFV2_ENCODING_PASSTHROUGH is the on-ramp from the flexible file v1 layout ({{RFC8435}})
+into the flexible file v2 layout.  A PASSTHROUGH mirror points at the
+file's bytes as they exist on the data server, without the
+chunk envelope, checksum header, or chunk_guard4 fields that the
+encoded types use.  Client I/O against a PASSTHROUGH mirror
+uses NFSv3 WRITE / READ ({{RFC1813}}) or NFSv4 READ / WRITE
+({{RFC8881}}) directly -- not CHUNK_WRITE / CHUNK_READ.
+
+PASSTHROUGH provides:
+
+-  Replication of data across N data servers, exactly as flexible file v1 layout
+   does.  Clients write to every replica; clients read from any
+   one.  N-way redundancy tolerates up to N-1 replica losses.
+-  Zero encoding compute at the client and zero chunk-metadata
+   overhead at the server.  The on-disk format is the file
+   itself.
+-  Compatibility with files that already exist outside flexible file v2 layout.
+   A PASSTHROUGH mirror can be created over an existing
+   file without rewriting it.
+
+PASSTHROUGH does NOT provide:
+
+-  Per-chunk integrity.  There is no checksum on the data path.
+   Silent corruption is undetectable without out-of-band
+   tooling (e.g., comparing checksums across replicas).
+-  Chunk-grained repair.  The repair unit is the whole file:
+   resilvering picks a trusted replica and replicates it end
+   to end to the affected replica(s).
+-  The concurrent writer disambiguation that chunk_guard4
+   provides for encoded types.
+
+PASSTHROUGH is RECOMMENDED for the assimilation, migration, and
+heterogeneous-mirror use cases described in
+{{sec-heterogeneous-mirrors}}.  New deployments that do not
+need a flexible file v1 layout on-ramp SHOULD use FFV2_ENCODING_REPLICATED for
+the integrity guarantees described in
+{{sec-ffv2-replicated-binding}}.
+
+
+## FFV2_ENCODING_REPLICATED {#sec-ffv2-replicated-binding}
+
+FFV2_ENCODING_REPLICATED is the chunked-with-integrity peer of
+PASSTHROUGH.  The chunk produced for each replica is the
+application data verbatim -- no transform, no parity shards --
+but it travels on the wire and is stored on the data server
+through CHUNK_WRITE / CHUNK_READ and so carries every integrity
+property the encoded encoding types carry.
+
+What FFV2_ENCODING_REPLICATED keeps from the mirror model:
+
+-  Zero encoding compute at the client.  Each replica's chunk is
+   the input bytes; there is no transform to apply on write and
+   nothing to decode on read.
+-  Storage cost of N x payload, where N is the replica count.
+   Mirroring trades storage for redundancy without the
+   reconstruction machinery that erasure coding requires.
+-  Reading any one intact replica is sufficient.  If a replica
+   fails to verify (see below), the client tries another.
+
+What FFV2_ENCODING_REPLICATED adds beyond PASSTHROUGH, by virtue
+of using CHUNK_WRITE and CHUNK_READ:
+
+-  Per-chunk checksum on write and on read.  The CRC is computed
+   by the client over the chunk header and chunk payload with
+   the checksum field itself treated as zero
+   ({{Section 10.7 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}), sent on the wire with the chunk,
+   recomputed by the data server before storing, and
+   recomputed again from disk by the data server on every
+   CHUNK_READ.  Wire-level bit flips are caught before the
+   chunk is stored; on-disk bit rot is caught the next time
+   the chunk is read.
+-  Per-chunk repair granularity.  When one replica's CRC fails
+   to verify and another replica's verifies, the repair unit
+   is the chunk, not the file: CHUNK_READ the good replica,
+   CHUNK_WRITE to the bad replica, done.  No whole-file
+   resilvering is required.
+-  Per-chunk concurrent writer disambiguation.  Mirrored
+   writes carry the same chunk_guard4 ({{Section 10.2 of I-D.haynes-nfsv4-flexfiles-v2-chunks}})
+   the erasure encoding types do.  Two clients racing to write
+   the same offset of the same file fan out to every replica
+   with a guard pair (generation, owning-client short-id) per
+   chunk; the CHUNK_FINALIZE step resolves which writer's
+   chunk wins and the other writer observes a deterministic
+   loss instead of an unresolved split-mirror.
+
+What FFV2_ENCODING_REPLICATED is for: files where the deployment
+wants integrity and replication without the storage savings or
+the reconstruction story of erasure coding.  Small files that
+do not exceed a single stripe, files whose access pattern is
+read-mostly and where the N x storage cost is acceptable, and
+files where the operator prefers the simplicity of "any one
+replica is the file" over "k of (k + m) shards reconstruct the
+file."  The coding choice is per-file; a deployment can mix
+mirrored and erasure-coded files in the same namespace and
+pick whichever fits each file's profile.
+
+What FFV2_ENCODING_REPLICATED is not: a substitute for erasure
+coding when storage efficiency or multi-replica fault tolerance
+matters.  An N-way mirror tolerates up to N-1 replica losses
+but costs N x the payload; a (k, m) erasure coding tolerates m
+losses at (k + m)/k x the payload.  Both have per-chunk
+integrity under this document; the choice is the
+cost-vs-tolerance one.
+
+
+## Reserved Encoding Values {#sec-encoding-reserved-binding}
+
+The upper 16 bits of the 32-bit value space (0x00010000 through
+0xFFFFFFFF) are reserved for future range extensions.  A receiver
+that observes an `ffv2_encoding_type4` value in the reserved
+region MUST treat it as an unsupported encoding type
+(NFS4ERR_ENCODING_NOT_SUPPORTED).  Value 0x0000 is reserved as the
+uninitialized-field sentinel and MUST NOT be allocated to an
+encoding.
+
+
+## Private Encoding Values {#sec-encoding-private-binding}
+
+Private/proprietary (0x8000-0xFFFE):
+:  Encoding types for use within a single vendor's ecosystem.
+No IANA registration is required.  Interoperability with other
+implementations is not expected; accidental codepoint collisions
+between independent vendors are possible and are managed
+operationally rather than by protocol mechanism.  The encoding
+type name SHOULD include an organizational identifier (e.g.,
+`FFV2_ENCODING_ACME_FOOBAR`).  A client that encounters a
+value in this range from an unrecognized server SHOULD treat
+it as an unsupported encoding type
+(`NFS4ERR_ENCODING_NOT_SUPPORTED`).
+
+
+## Encoding Applicability {#sec-encoding-applicability}
+
+The initial registry values 1 through 7 are layout encodings (How L)
+for NFS minor version 2. The registry owns their allocation; this
+binding owns their NFS applicability and parameter carriage.
+The data-protection notation for PASSTHROUGH has one data carrier
+and additional copies; the identity transform in
+{{I-D.haynes-nfsv4-flexfiles-v2-passthrough}} is applied to each
+copy. REPLICATED maps its replica count to N identical outputs,
+as specified in {{I-D.haynes-nfsv4-flexfiles-v2-replicated}}.
+Other encodings map the data and parity counts to k and m.
+
+
+
+## Transition Safety {#sec-encoding-transition-safety}
+
+A metadata server MUST NOT advertise an encoding representation before
+the data required by the layout is available under that layout's
+access and recovery rules. The mirror naming primitives in this
+document do not define a live encoding-transition procedure. A live
+encoding transition MUST use an extension that defines the
+client-visible layout during the transition and the atomic cutover
+of the authoritative representation. That extension MUST preserve
+the layout recall, fencing, and repair requirements of this document
+and {{I-D.haynes-nfsv4-flexfiles-v2-chunks}}.
+
+
 #  Security Considerations
 
 The combination of components in a pNFS system is required to
@@ -4006,7 +4310,7 @@ chunk locks enter escrow under {{sec-tight-coupling-revocation}}.
 An old in-flight write cannot finish after that completion barrier.
 Chunk state and escrow recovery remain necessary even when trusted
 authorization is successfully restored. The checksum trust limits
-in {{Section 14.1 of I-D.haynes-nfsv4-flexfiles-v2-chunks}} and the repair validation rules
+in {{Section 15.1 of I-D.haynes-nfsv4-flexfiles-v2-chunks}} and the repair validation rules
 below apply independently of principal authorization.
 
 A repair actor reconstructs and writes shards on behalf of other
