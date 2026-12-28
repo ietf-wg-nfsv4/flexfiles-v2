@@ -3068,22 +3068,18 @@ prevent other clients from hitting the same error condition.  In
 these cases, the server MUST complete recovery before handing out
 any new layouts to the affected byte ranges.
 
-The client's retry disposition depends on which encoding the
-affected mirror uses.  The two subsections below split the
-encoding types into two families: mirrored / PASSTHROUGH (where
-the storage device holds the file's bytes directly, so retrying
-the I/O through the metadata server is possible), and the
-chunked encodings (where the storage device holds encoded
-shards, so retrying the I/O through the metadata server is
-meaningful only if a proxy server is available to translate).
+The client's retry disposition depends on the affected mirror's
+encoding. PASSTHROUGH uses ordinary NFS I/O. All other encoding
+types, including REPLICATED, use CHUNK operations and require a
+proxy server to translate an ordinary NFS request into chunked
+I/O when retrying through the metadata server.
 
-## Retry policy for mirrored and PASSTHROUGH encodings {#sec-io-error-retry-mirrored}
+## Retry policy for PASSTHROUGH {#sec-io-error-retry-mirrored}
 
-For a mirror using FFV2_ENCODING_REPLICATED or
-FFV2_ENCODING_PASSTHROUGH, the storage device holds the file's
-bytes directly (no chunk envelope, no encoding transform), and
-an ordinary NFS READ or WRITE on the metadata server accesses
-the same bytes.
+For a mirror using FFV2_ENCODING_PASSTHROUGH, the storage device
+holds the file's bytes without a chunk envelope. An ordinary NFS
+READ or WRITE through the metadata server uses that byte-oriented
+representation.
 
 Although the client implementation has the option to propagate
 a corresponding error to the application that initiated the I/O
@@ -3095,45 +3091,43 @@ retrieve a new layout and retry the I/O operation using the storage
 device first and only retry the I/O operation via the metadata
 server if the error persists.
 
-## Retry policy for chunked (erasure-coded) encodings {#sec-io-error-retry-chunked}
+## Retry policy for chunked encodings {#sec-io-error-retry-chunked}
 
-For a mirror using any chunked encoding (any FFV2_ENCODING_*
-value other than FFV2_ENCODING_PASSTHROUGH), the storage device
-holds encoded shards inside chunk envelopes rather than the
-file's bytes, and retrying the I/O through the metadata server
-as a regular NFS READ or WRITE against the file is not an
-equivalent fallback: the metadata server does not hold the
-encoded shards, and the file's bytes are recoverable only by
-decoding through the mirror's erasure transform.  The client's
-retry disposition is correspondingly different.
+Every encoding other than FFV2_ENCODING_PASSTHROUGH uses chunk
+framing and CHUNK operations. This includes FFV2_ENCODING_REPLICATED:
+its payload is unchanged application data, but its chunk envelope,
+checksum, guard, and lifecycle remain part of the data path. Ordinary
+NFS READ or WRITE against that data file does not implement this
+chunk protocol. An ordinary NFS request through the metadata server
+therefore requires proxy translation.
 
-For a CHUNK_READ error, the client SHOULD attempt local
-reconstruction from surviving shards before returning the layout,
-provided the encoding is a k + m code and the client holds
-(directly or by fetching from unaffected data servers in the
-same stripe) at least k surviving shards.  A successful local
+For a CHUNK_READ error on REPLICATED data, the client SHOULD try
+another intact replica through CHUNK_READ. For an erasure-coded
+stripe, the client SHOULD attempt reconstruction when it holds
+at least k intact shards, directly or by fetching from unaffected
+data servers in the same stripe. A successful alternate read or
 reconstruction satisfies the read; the client MUST still record
 the ioerr and report it at LAYOUTRETURN so the metadata server
 can drive repair via CB_CHUNK_REPAIR and the repair-actor flow
 ({{Section 4.4 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}).
 
 For a CHUNK_WRITE error, or when a CHUNK_READ error cannot be
-satisfied by local reconstruction (fewer than k surviving
-shards, or a non-recoverable chunk_guard4 CAS failure), the
-client SHOULD return the layout with the ioerr recorded after
-its own storage-device-directed retries (multipath, transient
-error) have been exhausted.  The client MUST NOT retry the
-same I/O through the metadata server as a regular NFSv4.1+
-READ or WRITE against the file: the metadata server does not
-hold the encoded shards, so an I/O through the metadata server
-would either be rejected or would bypass the encoding transform
-and corrupt the file.
+satisfied by another replica or by reconstruction, the client
+SHOULD return the layout with the ioerr recorded after its
+storage-device-directed retries have been exhausted. The client
+MUST follow the chunk protocol's status-specific recovery rules,
+including cohort-wide recovery for guard loss. It MUST NOT bypass
+the chunk protocol by retrying the same I/O through the metadata
+server as an ordinary NFSv4.1+ READ or WRITE without proxy
+translation.
 
 Retrying the I/O through the metadata server is meaningful for
 a chunked encoding only when a proxy server is available to
 translate on the metadata server's behalf: the proxy server
-admits the client's I/O, performs the encoding transform, and
-issues the corresponding CHUNK operations to the data servers.
+admits the client's I/O, applies the selected encoding and chunk
+framing, and issues the corresponding CHUNK operations to the
+data servers. REPLICATED uses the identity encoding while retaining
+per-replica integrity and the chunk lifecycle.
 When no proxy server is available for the affected file, the
 client's remaining option is to re-request a layout after the
 metadata server has driven repair to completion.
@@ -3319,13 +3313,11 @@ request with an NFS4ERR_LAYOUTUNAVAILABLE.
 The client's fallback while the layout is withheld follows the
 per-encoding rules in
 {{sec-io-error-retry-mirrored}} and {{sec-io-error-retry-chunked}}:
-for a mirror whose I/O reduces to FFV2_ENCODING_REPLICATED or
-FFV2_ENCODING_PASSTHROUGH the client MAY perform the I/O through
-the metadata server as an ordinary NFSv4.1+ READ or WRITE; for a
-mirror using any chunked encoding the metadata server itself
-cannot service that I/O (it does not hold the encoded shards),
-so the client's only fallback path is through a proxy server
-if one is available for the file.  If no proxy server is available, the
+for a PASSTHROUGH mirror, the client MAY perform ordinary
+NFSv4.1+ READ or WRITE through the metadata server. Every chunked
+encoding, including REPLICATED, requires a proxy server to
+translate that I/O into CHUNK operations if one is available
+for the file.  If no proxy server is available, the
 client MUST wait for the metadata server to complete resilvering
 and re-issue LAYOUTGET rather than attempt to route the I/O
 through the metadata server.
