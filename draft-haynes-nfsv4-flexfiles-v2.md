@@ -2211,29 +2211,29 @@ file and how to access it via the different NFS protocols.
 {: #fig-ffv2_data_protection4 title="The ffv2_data_protection4" }
 
 The ffv2_data_protection4 (in {{fig-ffv2_data_protection4}}) describes
-the data protection geometry as a pair of counts: the number of data
-shards (ffv2dp_data, also known as k) and the number of parity or
-redundancy shards (ffv2dp_parity, also known as m).  This structure is
-used in both layout hints and layout responses, and applies
-uniformly to all encoding types:
+the data protection geometry as a pair of counts, ffv2dp_data and
+ffv2dp_parity. Their interpretation depends on the encoding type,
+as specified below. For erasure coding they are the data shard count
+k and parity shard count m. The structure is used in both layout
+hints and layout responses; it does not specify a mirror's stripe
+count.
 
-| Protection Mode | ffv2dp_data | ffv2dp_parity | Total Data Servers | Description |
+| Encoding | ffv2dp_data | ffv2dp_parity | Copies or Shards | Description |
 |---
-| Mirroring (3-way) | 1 | 2 | 3 | 3 copies, no encoding |
-| Striping (6-way) | 6 | 0 | 6 | Parallel I/O, no redundancy |
-| RS Vandermonde 4+2 | 4 | 2 | 6 | Tolerates 2 data-server failures |
-| Mojette-sys 8+2 | 8 | 2 | 10 | Tolerates 2 data-server failures |
+| PASSTHROUGH (3-way) | 1 | 2 | 3 copies | 3 unencoded mirror copies |
+| REPLICATED (3-way) | 3 | 0 | 3 copies | 3 chunked mirror copies |
+| RS Vandermonde 4+2 | 4 | 2 | 6 shards | Tolerates 2 shard losses |
+| Mojette-sys 8+2 | 8 | 2 | 10 shards | Tolerates 2 shard losses |
 {: #fig-protection-examples title="Example data protection configurations" }
 
-By expressing all protection modes as (ffv2dp_data, ffv2dp_parity) pairs,
-a single structure serves mirroring, striping, and all erasure
-encoding types.  The encoding type ({{fig-ffv2_encoding_type4}}) determines
-how the shards are encoded; the protection structure determines
-how many shards there are.
+A single structure serves mirroring and erasure coding. The encoding
+type ({{fig-ffv2_encoding_type4}}) determines the meaning of the counts;
+ffv2m_stripes separately describes placement within a mirror.
 
-The total number of data servers required is ffv2dp_data + ffv2dp_parity.
-The storage overhead is ffv2dp_parity / ffv2dp_data (e.g., 50% for 4+2,
-25% for 8+2).
+For an erasure-coded stripe, the number of shard positions is
+ffv2dp_data + ffv2dp_parity. Its storage overhead is
+ffv2dp_parity / ffv2dp_data (e.g., 50% for 4+2, 25% for 8+2).
+For REPLICATED, N copies require N times the payload storage.
 
 ## ffv2_encoding_type_data4
 
@@ -2278,6 +2278,9 @@ The (data, parity) tuple is interpreted per encoding type:
    mirroring) and ffv2dp_parity MUST be 0.  Every replica is a
    full, independent data carrier; mirroring carries no
    parity reconstruction.
+   This count describes replica multiplicity, not the number of
+   stripes or data servers within an individual mirror; see
+   {{sec-ffv2-replicated-binding}}.
 
 -  Erasure encoding types (FFV2_ENCODING_RS_VANDERMONDE,
    FFV2_ENCODING_MOJETTE_SYSTEMATIC,
@@ -2760,14 +2763,13 @@ mapping scheme (sparse or dense) is selected per mirror by
 ffv2m_striping and is detailed in {{sec-striping}}.
 
 Stripe unit size and stripe count MAY differ between mirrors in
-the same layout segment.  In particular, mirrors of different
-encoding types (see {{sec-heterogeneous-mirrors}}) have stripe
-counts determined by their respective (ffv2dp_data, ffv2dp_parity)
-protection structures, and there is no requirement that those
-structures match across mirrors.  Each mirror is self-consistent
-internally; cross-mirror coherence is at the byte level (every
-mirror represents the same file bytes), not at the stripe-geometry
-level.
+the same layout segment. The stripe count is the length of
+ffv2m_stripes; the protection counts do not determine it. Mirrors
+of different encoding types (see {{sec-heterogeneous-mirrors}})
+need not have matching protection structures. Each mirror is
+self-consistent internally; cross-mirror coherence is at the byte
+level (every mirror represents the same file bytes), not at the
+stripe-geometry level.
 
 The ffv2l_mirrors field represents an array of state information for
 each mirrored copy of the current layout segment.  Each element is
@@ -4032,6 +4034,21 @@ application data verbatim -- no transform, no parity shards --
 but it travels on the wire and is stored on the data server
 through CHUNK_WRITE / CHUNK_READ and so carries every integrity
 property the encoded encoding types carry.
+
+Each replica is represented by a separate ffv2l_mirrors entry.
+For N unstriped replicas, the layout contains N REPLICATED mirror
+entries. Each has ffv2m_striping = FFV2_STRIPING_NONE,
+ffv2m_striping_unit_size = 1, exactly one ffv2m_stripes entry, and
+exactly one ffv2s_data_servers entry in that stripe. For this
+homogeneous layout, each mirror carries ffv2dp_data = N and
+ffv2dp_parity = 0; the data count does not add copies inside that
+mirror.
+
+A replica MAY instead use sparse or dense striping. Its multiple
+ffv2m_stripes entries distribute that replica's data according to
+{{sec-striping}}. They do not represent additional replicas: N
+stripes in one mirror remain one striped copy of the layout
+segment's data.
 
 What FFV2_ENCODING_REPLICATED keeps from the mirror model:
 
