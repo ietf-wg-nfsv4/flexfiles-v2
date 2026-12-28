@@ -3204,8 +3204,29 @@ server might not know about a transient outage between the client
 and storage device because it has no presence on the given subnet.
 
 As such, it is the client that decides which mirror to access for
-reading the file.  The requirements for writing to mirrored layout
+reading the file. The requirements for writing to mirrored layout
 segments are presented below.
+
+PASSTHROUGH reads follow the ordinary NFS READ completion rules in
+{{Section 18.22.4 of RFC8881}} or {{Section 3.3.6 of RFC1813}}, as
+applicable. A client MUST NOT infer EOF solely because a successful
+reply contains fewer bytes than requested. With eof = FALSE, the
+client SHOULD continue at the original offset plus the returned
+byte count for the remaining bytes. It MAY use the same mirror or
+another eligible mirror under its read-selection policy. A reply
+that makes no progress requires bounded retry with backoff or the
+normal error-recovery path; it MUST NOT cause an unbounded busy loop.
+
+A successful reply with eof = TRUE can contain the final bytes of
+the file. Normal EOF does not require probing every mirror. If an
+EOF conflicts with a current, consistent metadata-server view of
+the logical file size and layout, the client SHOULD revalidate that
+view and MAY try another eligible mirror. Concurrent truncation or
+a stale cached size can explain the discrepancy. A larger reply
+from another mirror alone does not establish freshness, and an
+inconsistent backing-file EOF alone MUST NOT be converted into a
+premature logical EOF. I/O errors follow {{sec-io-error-retry-mirrored}}
+and the selected authorization model's recovery rules.
 
 ##  Writing to Mirrors {#sec-write-mirrors}
 
@@ -3888,29 +3909,21 @@ All three patterns coexist during the transition.
 ~~~
 {: #fig-example_mixing title="Example of Mixed Encoding Types in a Layout" }
 
-When performing I/O via a FFV2_ENCODING_PASSTHROUGH encoding type,
-the non-transformed data will be used; whereas with any of the
-chunked encoding types (any FFV2_ENCODING_* value other than
-FFV2_ENCODING_PASSTHROUGH; see {{Section 6 of I-D.haynes-nfsv4-flexfiles-v2-encoding-registry}}), a metadata
-header and transformed block will be sent.  Further, when reading data from the
-instance files, the client MUST be prepared to have one of the
-encoding types supply data and the other type not to supply data.
-I.e., the CHUNK_READ call to the data servers in mirror 1 might
-return rlr_eof set to true (see {{Section 11.7.2 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}), which
-indicates that there is no data, where the READ call to the
-data server in mirror 0 might return eof to be false, which
-indicates that there is data.  The client MUST determine that
-there is in fact data.  An example use case is the active
-assimilation of a file to ensure integrity.  As the client is
-helping to translate the file to the new coding scheme, it is
-actively modifying the file.  As such, it might be sequentially
-reading the file in order to translate.  The READ calls to
-mirror 0 would be returning data and the CHUNK_READ calls to
-mirror 1 would not be returning data.  As the client overwrites
-the file, the WRITE call and CHUNK_WRITE call would have data
-sent to all of the data servers.  Finally, if the client reads
-back a section which had been modified earlier, both the READ
-and CHUNK_READ calls would return data.
+A PASSTHROUGH mirror returns application bytes through ordinary
+NFS READ. A chunked mirror returns the selected encoding's payload
+inside the chunk protocol's framing. Clients interpret counts and
+EOF using the selected operation and that mirror's layout mapping;
+backing files with different representations need not end at the
+same physical offset. An EOF reply can contain final data, and a
+non-EOF reply can be short. Neither EOF value alone indicates
+whether the reply contains data.
+
+An assimilation or migration MUST satisfy
+{{sec-encoding-transition-safety}} before a representation is
+advertised for client access. A client cannot treat an incomplete
+target as an eligible mirror merely because a source representation
+still has data. Proxy-mediated transitions are defined by the proxy
+server specification.
 
 
 
