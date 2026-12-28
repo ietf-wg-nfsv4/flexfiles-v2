@@ -4066,6 +4066,27 @@ What FFV2_ENCODING_REPLICATED keeps from the mirror model:
 -  Reading any one intact replica is sufficient.  If a replica
    fails to verify (see below), the client tries another.
 
+A successful per-replica checksum validates that response's covered
+bytes; it does not establish agreement with another replica or
+identify an authoritative version. If a client observes different
+payload bytes for the same logical range in two checksum-valid
+replicas, it MUST apply the existing owner/cohort, generation, and
+layout consistency rules in {{Section 10.3 of I-D.haynes-nfsv4-flexfiles-v2-chunks}} and
+{{Section 6.8 of I-D.haynes-nfsv4-flexfiles-v2-chunks}} before selecting content. Different
+generations can result from concurrent writes and do not alone
+establish corruption.
+
+If those rules do not resolve the disagreement, the client MUST
+NOT return an arbitrarily selected payload or repair one copy by
+overwriting it from the other. It MUST report the conflict to the
+metadata server under the existing I/O-error and repair rules and
+fail the affected read if bounded recovery cannot establish
+servable content. Resolution requires the existing metadata-server
+recovery authority and chunk protocol; a successful checksum,
+mirror position, largest current CAS guard, or replica majority
+alone MUST NOT elect a winner. This rule does not require comparing
+all replicas on every otherwise valid read.
+
 What FFV2_ENCODING_REPLICATED adds beyond PASSTHROUGH, by virtue
 of using CHUNK_WRITE and CHUNK_READ:
 
