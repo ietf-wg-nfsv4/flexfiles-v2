@@ -5000,8 +5000,27 @@ available network interfaces between the two; that is, the metadata
 server might not know about a transient outage between the client
 and storage device because it has no presence on the given subnet.<a href="#section-9.1-2" class="pilcrow">¶</a></p>
 <p id="section-9.1-3">As such, it is the client that decides which mirror to access for
-reading the file.  The requirements for writing to mirrored layout
+reading the file. The requirements for writing to mirrored layout
 segments are presented below.<a href="#section-9.1-3" class="pilcrow">¶</a></p>
+<p id="section-9.1-4">PASSTHROUGH reads follow the ordinary NFS READ completion rules in
+<span><a href="https://rfc-editor.org/rfc/rfc8881#section-18.22.4" class="relref">Section 18.22.4</a> of [<a href="#RFC8881" class="cite xref">RFC8881</a>]</span> or <span><a href="https://rfc-editor.org/rfc/rfc1813#section-3.3.6" class="relref">Section 3.3.6</a> of [<a href="#RFC1813" class="cite xref">RFC1813</a>]</span>, as
+applicable. A client <span class="bcp14">MUST NOT</span> infer EOF solely because a successful
+reply contains fewer bytes than requested. With eof = FALSE, the
+client <span class="bcp14">SHOULD</span> continue at the original offset plus the returned
+byte count for the remaining bytes. It <span class="bcp14">MAY</span> use the same mirror or
+another eligible mirror under its read-selection policy. A reply
+that makes no progress requires bounded retry with backoff or the
+normal error-recovery path; it <span class="bcp14">MUST NOT</span> cause an unbounded busy loop.<a href="#section-9.1-4" class="pilcrow">¶</a></p>
+<p id="section-9.1-5">A successful reply with eof = TRUE can contain the final bytes of
+the file. Normal EOF does not require probing every mirror. If an
+EOF conflicts with a current, consistent metadata-server view of
+the logical file size and layout, the client <span class="bcp14">SHOULD</span> revalidate that
+view and <span class="bcp14">MAY</span> try another eligible mirror. Concurrent truncation or
+a stale cached size can explain the discrepancy. A larger reply
+from another mirror alone does not establish freshness, and an
+inconsistent backing-file EOF alone <span class="bcp14">MUST NOT</span> be converted into a
+premature logical EOF. I/O errors follow <a href="#sec-io-error-retry-mirrored" class="auto internal xref">Section 8.1</a>
+and the selected authorization model's recovery rules.<a href="#section-9.1-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-write-mirrors">
@@ -5885,29 +5904,20 @@ encodings on the client's behalf.<a href="#section-19.1-5.3.1" class="pilcrow">�
 <a href="#name-example-of-mixed-encoding-t" class="selfRef">Example of Mixed Encoding Types in a Layout</a>
           </figcaption></figure>
 </div>
-<p id="section-19.1-8">When performing I/O via a FFV2<em>ENCODING_PASSTHROUGH encoding type,
-the non-transformed data will be used; whereas with any of the
-chunked encoding types (any FFV2_ENCODING</em>* value other than
-FFV2_ENCODING_PASSTHROUGH; see <span><a href="https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-encoding-registry-00#section-6" class="relref">Section 6</a> of [<a href="#I-D.haynes-nfsv4-flexfiles-v2-encoding-registry" class="cite xref">ENCODINGS</a>]</span>), a metadata
-header and transformed block will be sent.  Further, when reading data from the
-instance files, the client <span class="bcp14">MUST</span> be prepared to have one of the
-encoding types supply data and the other type not to supply data.
-I.e., the CHUNK_READ call to the data servers in mirror 1 might
-return rlr_eof set to true (see <span><a href="https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-chunks-00#section-11.7.2" class="relref">Section 11.7.2</a> of [<a href="#I-D.haynes-nfsv4-flexfiles-v2-chunks" class="cite xref">CHUNKS</a>]</span>), which
-indicates that there is no data, where the READ call to the
-data server in mirror 0 might return eof to be false, which
-indicates that there is data.  The client <span class="bcp14">MUST</span> determine that
-there is in fact data.  An example use case is the active
-assimilation of a file to ensure integrity.  As the client is
-helping to translate the file to the new coding scheme, it is
-actively modifying the file.  As such, it might be sequentially
-reading the file in order to translate.  The READ calls to
-mirror 0 would be returning data and the CHUNK_READ calls to
-mirror 1 would not be returning data.  As the client overwrites
-the file, the WRITE call and CHUNK_WRITE call would have data
-sent to all of the data servers.  Finally, if the client reads
-back a section which had been modified earlier, both the READ
-and CHUNK_READ calls would return data.<a href="#section-19.1-8" class="pilcrow">¶</a></p>
+<p id="section-19.1-8">A PASSTHROUGH mirror returns application bytes through ordinary
+NFS READ. A chunked mirror returns the selected encoding's payload
+inside the chunk protocol's framing. Clients interpret counts and
+EOF using the selected operation and that mirror's layout mapping;
+backing files with different representations need not end at the
+same physical offset. An EOF reply can contain final data, and a
+non-EOF reply can be short. Neither EOF value alone indicates
+whether the reply contains data.<a href="#section-19.1-8" class="pilcrow">¶</a></p>
+<p id="section-19.1-9">An assimilation or migration <span class="bcp14">MUST</span> satisfy
+<a href="#sec-encoding-transition-safety" class="auto internal xref">Section 19.7</a> before a representation is
+advertised for client access. A client cannot treat an incomplete
+target as an eligible mirror merely because a source representation
+still has data. Proxy-mediated transitions are defined by the proxy
+server specification.<a href="#section-19.1-9" class="pilcrow">¶</a></p>
 <div id="sec-steady-state-heterogeneous">
 <section id="section-19.1.1">
           <h4 id="name-steady-state-heterogeneous-">

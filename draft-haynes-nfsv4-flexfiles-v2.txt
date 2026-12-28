@@ -151,15 +151,15 @@ Internet-Draft             Flex File Layout v2             December 2026
      8.2.  Retry policy for chunked encodings  . . . . . . . . . . .  64
    9.  Client-Side Mirroring . . . . . . . . . . . . . . . . . . . .  65
      9.1.  Selecting a Mirror  . . . . . . . . . . . . . . . . . . .  66
-     9.2.  Writing to Mirrors  . . . . . . . . . . . . . . . . . . .  66
-       9.2.1.  Single Storage Device Updates Mirrors . . . . . . . .  66
+     9.2.  Writing to Mirrors  . . . . . . . . . . . . . . . . . . .  67
+       9.2.1.  Single Storage Device Updates Mirrors . . . . . . . .  67
        9.2.2.  Client Updates All Mirrors  . . . . . . . . . . . . .  67
-       9.2.3.  Handling Write Errors . . . . . . . . . . . . . . . .  67
+       9.2.3.  Handling Write Errors . . . . . . . . . . . . . . . .  68
        9.2.4.  Handling Write COMMITs  . . . . . . . . . . . . . . .  68
-     9.3.  Metadata Server Resilvering of the File . . . . . . . . .  68
+     9.3.  Metadata Server Resilvering of the File . . . . . . . . .  69
    10. Flexible File Version 2 Layout Type Return  . . . . . . . . .  69
      10.1.  I/O Error Reporting  . . . . . . . . . . . . . . . . . .  70
-       10.1.1.  ffv2_ioerr4  . . . . . . . . . . . . . . . . . . . .  70
+       10.1.1.  ffv2_ioerr4  . . . . . . . . . . . . . . . . . . . .  71
      10.2.  Layout Usage Statistics  . . . . . . . . . . . . . . . .  71
        10.2.1.  ff_io_latency4 . . . . . . . . . . . . . . . . . . .  71
 
@@ -171,37 +171,37 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
        10.2.2.  ff_layoutupdate4 . . . . . . . . . . . . . . . . . .  72
-       10.2.3.  ff_iostats4  . . . . . . . . . . . . . . . . . . . .  72
-     10.3.  ffv2_layoutreturn4 . . . . . . . . . . . . . . . . . . .  73
-   11. Flexible File Version 2 Layout Type LAYOUTERROR . . . . . . .  74
-   12. Flexible File Version 2 Layout Type LAYOUTSTATS . . . . . . .  74
-   13. Flexible File Version 2 Layout Type Creation Hint . . . . . .  74
-   14. ff_layouthint4  . . . . . . . . . . . . . . . . . . . . . . .  75
-   15. Recalling a Layout  . . . . . . . . . . . . . . . . . . . . .  75
-     15.1.  CB_RECALL_ANY  . . . . . . . . . . . . . . . . . . . . .  75
-   16. Layout Revocation and Fencing . . . . . . . . . . . . . . . .  76
-   17. EXCHGID4_FLAG_USE_ERASURE_DS  . . . . . . . . . . . . . . . .  77
-   18. Attribute 89: fattr4_coding_block_size  . . . . . . . . . . .  78
-   19. Encoding Protocol Bindings  . . . . . . . . . . . . . . . . .  78
-     19.1.  Mixing of Encoding Types . . . . . . . . . . . . . . . .  78
-       19.1.1.  Steady-state heterogeneous mirrors . . . . . . . . .  81
-     19.2.  FFV2_ENCODING_PASSTHROUGH  . . . . . . . . . . . . . . .  82
-     19.3.  FFV2_ENCODING_REPLICATED . . . . . . . . . . . . . . . .  83
+       10.2.3.  ff_iostats4  . . . . . . . . . . . . . . . . . . . .  73
+     10.3.  ffv2_layoutreturn4 . . . . . . . . . . . . . . . . . . .  74
+   11. Flexible File Version 2 Layout Type LAYOUTERROR . . . . . . .  75
+   12. Flexible File Version 2 Layout Type LAYOUTSTATS . . . . . . .  75
+   13. Flexible File Version 2 Layout Type Creation Hint . . . . . .  75
+   14. ff_layouthint4  . . . . . . . . . . . . . . . . . . . . . . .  76
+   15. Recalling a Layout  . . . . . . . . . . . . . . . . . . . . .  76
+     15.1.  CB_RECALL_ANY  . . . . . . . . . . . . . . . . . . . . .  76
+   16. Layout Revocation and Fencing . . . . . . . . . . . . . . . .  77
+   17. EXCHGID4_FLAG_USE_ERASURE_DS  . . . . . . . . . . . . . . . .  78
+   18. Attribute 89: fattr4_coding_block_size  . . . . . . . . . . .  79
+   19. Encoding Protocol Bindings  . . . . . . . . . . . . . . . . .  79
+     19.1.  Mixing of Encoding Types . . . . . . . . . . . . . . . .  79
+       19.1.1.  Steady-state heterogeneous mirrors . . . . . . . . .  82
+     19.2.  FFV2_ENCODING_PASSTHROUGH  . . . . . . . . . . . . . . .  83
+     19.3.  FFV2_ENCODING_REPLICATED . . . . . . . . . . . . . . . .  84
      19.4.  Reserved Encoding Values . . . . . . . . . . . . . . . .  85
-     19.5.  Private Encoding Values  . . . . . . . . . . . . . . . .  85
-     19.6.  Encoding Applicability . . . . . . . . . . . . . . . . .  85
+     19.5.  Private Encoding Values  . . . . . . . . . . . . . . . .  86
+     19.6.  Encoding Applicability . . . . . . . . . . . . . . . . .  86
      19.7.  Transition Safety  . . . . . . . . . . . . . . . . . . .  86
    20. Security Considerations . . . . . . . . . . . . . . . . . . .  86
-     20.1.  Transport Layer Security . . . . . . . . . . . . . . . .  87
+     20.1.  Transport Layer Security . . . . . . . . . . . . . . . .  88
      20.2.  RPCSEC_GSS and Security Services . . . . . . . . . . . .  88
-       20.2.1.  Loosely Coupled  . . . . . . . . . . . . . . . . . .  88
-       20.2.2.  Tightly Coupled  . . . . . . . . . . . . . . . . . .  88
+       20.2.1.  Loosely Coupled  . . . . . . . . . . . . . . . . . .  89
+       20.2.2.  Tightly Coupled  . . . . . . . . . . . . . . . . . .  89
      20.3.  Trusted Stateids . . . . . . . . . . . . . . . . . . . .  89
    21. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  90
-   22. XDR Description of the Flexible File Version 2 Layout Type  .  91
+   22. XDR Description of the Flexible File Version 2 Layout Type  .  92
    23. XDR Assembly  . . . . . . . . . . . . . . . . . . . . . . . .  92
-   24. References  . . . . . . . . . . . . . . . . . . . . . . . . .  92
-     24.1.  Normative References . . . . . . . . . . . . . . . . . .  92
+   24. References  . . . . . . . . . . . . . . . . . . . . . . . . .  93
+     24.1.  Normative References . . . . . . . . . . . . . . . . . .  93
      24.2.  Informative References . . . . . . . . . . . . . . . . .  95
    Document Split  . . . . . . . . . . . . . . . . . . . . . . . . .  96
    Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  96
@@ -3679,6 +3679,36 @@ Internet-Draft             Flex File Layout v2             December 2026
    reading the file.  The requirements for writing to mirrored layout
    segments are presented below.
 
+   PASSTHROUGH reads follow the ordinary NFS READ completion rules in
+   Section 18.22.4 of [RFC8881] or Section 3.3.6 of [RFC1813], as
+   applicable.  A client MUST NOT infer EOF solely because a successful
+   reply contains fewer bytes than requested.  With eof = FALSE, the
+   client SHOULD continue at the original offset plus the returned byte
+   count for the remaining bytes.  It MAY use the same mirror or another
+   eligible mirror under its read-selection policy.  A reply that makes
+   no progress requires bounded retry with backoff or the normal error-
+   recovery path; it MUST NOT cause an unbounded busy loop.
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 66]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
+   A successful reply with eof = TRUE can contain the final bytes of the
+   file.  Normal EOF does not require probing every mirror.  If an EOF
+   conflicts with a current, consistent metadata-server view of the
+   logical file size and layout, the client SHOULD revalidate that view
+   and MAY try another eligible mirror.  Concurrent truncation or a
+   stale cached size can explain the discrepancy.  A larger reply from
+   another mirror alone does not establish freshness, and an
+   inconsistent backing-file EOF alone MUST NOT be converted into a
+   premature logical EOF.  I/O errors follow Section 8.1 and the
+   selected authorization model's recovery rules.
+
 9.2.  Writing to Mirrors
 
 9.2.1.  Single Storage Device Updates Mirrors
@@ -3690,14 +3720,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    storage device gets an error when updating one of the mirrors, then
    it MUST inform the client that the original WRITE had an error.  The
    client then MUST inform the metadata server (see Section 9.2.3).  The
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 66]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    client's responsibility with respect to COMMIT is explained in
    Section 9.2.4.  The client may choose any one of the mirrors and may
    use ffv2ds_efficiency as described in Section 9.1 when making this
@@ -3718,6 +3740,19 @@ Internet-Draft             Flex File Layout v2             December 2026
    If the client is updating the mirrors in parallel, then it SHOULD
    wait until all storage devices respond so that it can report all
    errors encountered during the update.
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 67]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
 9.2.3.  Handling Write Errors
 
@@ -3746,14 +3781,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    A subsequent LAYOUTRETURN without a ffv2_ioerr4 indicates that the
    client successfully replayed the I/O to all mirrors.  Any
    LAYOUTRETURN with a ffv2_ioerr4 is an error that the metadata server
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 67]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    needs to repair.  The client MUST be prepared for the LAYOUTERROR to
    trigger a CB_LAYOUTRECALL if the metadata server determines it needs
    to start repairing the file.
@@ -3774,6 +3801,14 @@ Internet-Draft             Flex File Layout v2             December 2026
 
    In order to avoid situations in which stale data is read from
    replicas to which writes have not been propagated:
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 68]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    *  A client that has outstanding unstable writes made to single node
       (metadata server or storage device) MUST do all reads from that
@@ -3802,14 +3837,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    encoding rules in Section 8.1 and Section 8.2: for a PASSTHROUGH
    mirror, the client MAY perform ordinary NFSv4.1+ READ or WRITE
    through the metadata server.  Every chunked encoding, including
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 68]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    REPLICATED, requires a proxy server to translate that I/O into CHUNK
    operations if one is available for the file.  If no proxy server is
    available, the client MUST wait for the metadata server to complete
@@ -3821,6 +3848,23 @@ Internet-Draft             Flex File Layout v2             December 2026
    layoutreturn_file4 is used in the LAYOUTRETURN operation to convey
    layout type specific information to the server.  It is defined in
    Section 18.44.1 of [RFC8881] (also shown in Figure 21).
+
+
+
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 69]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
          /* Constants used for LAYOUTRETURN and CB_LAYOUTRECALL */
          const LAYOUT4_RET_REC_FILE      = 1;
@@ -3858,14 +3902,6 @@ Internet-Draft             Flex File Layout v2             December 2026
 
                         Figure 21: Layout Return XDR
 
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 69]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    If the lora_layout_type layout type is LAYOUT4_FLEX_FILES_V2 and the
    lr_returntype is LAYOUTRETURN4_FILE, then the lrf_body opaque value
    is defined by ffv2_layoutreturn4 (see Section 10.3).  This allows the
@@ -3877,6 +3913,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    the data.
 
 10.1.  I/O Error Reporting
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 70]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
 10.1.1.  ffv2_ioerr4
 
@@ -3915,16 +3959,24 @@ Internet-Draft             Flex File Layout v2             December 2026
    Likewise, the NFSv3 operations need to be mapped to equivalent NFSv4
    operations.
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 70]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
 10.2.  Layout Usage Statistics
 
 10.2.1.  ff_io_latency4
+
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 71]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
       /// struct ffv2_io_latency4 {
       ///         uint64_t       ffv2il_ops_requested;
@@ -3969,16 +4021,18 @@ Internet-Draft             Flex File Layout v2             December 2026
    containing the larger values contains the most recent time series
    data.
 
+10.2.2.  ff_layoutupdate4
 
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 71]
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 72]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
-
-10.2.2.  ff_layoutupdate4
 
       /// const FFV2_LAYOUTSTATS_FLAGS_LOCAL  = 0x00000001;
       ///
@@ -4029,7 +4083,9 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 72]
+
+
+Haynes                     Expires 1 July 2027                 [Page 73]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4085,7 +4141,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 73]
+Haynes                     Expires 1 July 2027                 [Page 74]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4141,7 +4197,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 74]
+Haynes                     Expires 1 July 2027                 [Page 75]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4197,7 +4253,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 75]
+Haynes                     Expires 1 July 2027                 [Page 76]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4253,7 +4309,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 76]
+Haynes                     Expires 1 July 2027                 [Page 77]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4309,7 +4365,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 77]
+Haynes                     Expires 1 July 2027                 [Page 78]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4365,7 +4421,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 78]
+Haynes                     Expires 1 July 2027                 [Page 79]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4421,7 +4477,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 79]
+Haynes                     Expires 1 July 2027                 [Page 80]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4454,6 +4510,20 @@ Internet-Draft             Flex File Layout v2             December 2026
 
            Figure 36: Example of Mixed Encoding Types in a Layout
 
+   A PASSTHROUGH mirror returns application bytes through ordinary NFS
+   READ.  A chunked mirror returns the selected encoding's payload
+   inside the chunk protocol's framing.  Clients interpret counts and
+   EOF using the selected operation and that mirror's layout mapping;
+   backing files with different representations need not end at the same
+   physical offset.  An EOF reply can contain final data, and a non-EOF
+   reply can be short.  Neither EOF value alone indicates whether the
+   reply contains data.
+
+   An assimilation or migration MUST satisfy Section 19.7 before a
+   representation is advertised for client access.  A client cannot
+   treat an incomplete target as an eligible mirror merely because a
+   source representation still has data.  Proxy-mediated transitions are
+   defined by the proxy server specification.
 
 
 
@@ -4463,47 +4533,10 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 80]
+Haynes                     Expires 1 July 2027                 [Page 81]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
-
-   When performing I/O via a FFV2_ENCODING_PASSTHROUGH encoding type,
-   the non-transformed data will be used; whereas with any of the
-   chunked encoding types (any FFV2_ENCODING_* value other than
-   FFV2_ENCODING_PASSTHROUGH; see Section 6 of [ENCODINGS]), a metadata
-   header and transformed block will be sent.  Further, when reading
-   data from the instance files, the client MUST be prepared to have one
-   of the encoding types supply data and the other type not to supply
-   data.  I.e., the CHUNK_READ call to the data servers in mirror 1
-   might return rlr_eof set to true (see Section 11.7.2 of [CHUNKS]),
-   which indicates that there is no data, where the READ call to the
-   data server in mirror 0 might return eof to be false, which indicates
-   that there is data.  The client MUST determine that there is in fact
-   data.  An example use case is the active assimilation of a file to
-   ensure integrity.  As the client is helping to translate the file to
-   the new coding scheme, it is actively modifying the file.  As such,
-   it might be sequentially reading the file in order to translate.  The
-   READ calls to mirror 0 would be returning data and the CHUNK_READ
-   calls to mirror 1 would not be returning data.  As the client
-   overwrites the file, the WRITE call and CHUNK_WRITE call would have
-   data sent to all of the data servers.  Finally, if the client reads
-   back a section which had been modified earlier, both the READ and
-   CHUNK_READ calls would return data.
 
 19.1.1.  Steady-state heterogeneous mirrors
 
@@ -4530,14 +4563,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    encoding's reconstruction cost and failure-tolerance profile suits a
    different tenant on that pool).
 
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 81]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    A 250-TB file cannot fit in any single pool.  Striping the file
    across all three pools is forced by capacity arithmetic: 250 > 100.
    Because bytes in each pool were written under the pool's chosen
@@ -4561,6 +4586,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    pools) share a single wire primitive: an ffv2l_mirrors array that
    admits mixed ffv2_encoding_type4 values.  Removing that primitive
    would foreclose both cases and would force one of three workarounds:
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 82]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    (a) split the 250-TB file into three independently-named files (loses
    single-namespace semantics), (b) require every pool to implement
    every encoding (forces a single-vendor or single-implementation
@@ -4587,13 +4620,6 @@ Internet-Draft             Flex File Layout v2             December 2026
       from any one.  N-way redundancy tolerates up to N-1 replica
       losses.
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 82]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    *  Zero encoding compute at the client and zero chunk-metadata
       overhead at the server.  The on-disk format is the file itself.
 
@@ -4613,6 +4639,16 @@ Internet-Draft             Flex File Layout v2             December 2026
 
    *  The concurrent writer disambiguation that chunk_guard4 provides
       for encoded types.
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 83]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    PASSTHROUGH is RECOMMENDED for the assimilation, migration, and
    heterogeneous-mirror use cases described in Section 6.1.1.  New
@@ -4643,13 +4679,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    Section 7.  They do not represent additional replicas: N stripes in
    one mirror remain one striped copy of the layout segment's data.
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 83]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    What FFV2_ENCODING_REPLICATED keeps from the mirror model:
 
    *  Zero encoding compute at the client.  Each replica's chunk is the
@@ -4669,6 +4698,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    *  Per-chunk checksum on write and on read.  The CRC is computed by
       the client over the chunk header and chunk payload with the
       checksum field itself treated as zero (Section 10.7 of [CHUNKS]),
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 84]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
       sent on the wire with the chunk, recomputed by the data server
       before storing, and recomputed again from disk by the data server
       on every CHUNK_READ.  Wire-level bit flips are caught before the
@@ -4699,13 +4736,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    per-file; a deployment can mix mirrored and erasure-coded files in
    the same namespace and pick whichever fits each file's profile.
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 84]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    What FFV2_ENCODING_REPLICATED is not: a substitute for erasure coding
    when storage efficiency or multi-replica fault tolerance matters.  An
    N-way mirror tolerates up to N-1 replica losses but costs N x the
@@ -4722,6 +4752,15 @@ Internet-Draft             Flex File Layout v2             December 2026
    (NFS4ERR_ENCODING_NOT_SUPPORTED).  Value 0x0000 is reserved as the
    uninitialized-field sentinel and MUST NOT be allocated to an
    encoding.
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 85]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
 19.5.  Private Encoding Values
 
@@ -4747,21 +4786,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    outputs, as specified in [REPLICATED].  Other encodings map the data
    and parity counts to k and m.
 
-
-
-
-
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 85]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
 19.7.  Transition Safety
 
    A metadata server MUST NOT advertise an encoding representation
@@ -4786,6 +4810,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    protocol into metadata and data paths.  The security properties of
    the metadata path are equivalent to those of NFSv4.1x (see Sections
    1.7.1 and 2.2.1 of [RFC8881]).  And the security properties of the
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 86]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    data path are equivalent to those of the version of NFS used to
    access the storage device, with the provision that the metadata
    server is responsible for authenticating client access to the data
@@ -4810,14 +4842,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    and gid in the layout is the way that the metadata server enforces
    access control to the data server.  The client only has access to
    filehandles of file objects and not directory objects.  Thus, given a
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 86]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    filehandle in a layout, it is not possible to guess the parent
    directory filehandle.  Further, as the data file permissions only
    allow the given synthetic uid read/write permission and the given
@@ -4842,6 +4866,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    read/write) credentials to perform the I/O operations at the data
    file's storage devices.  When the metadata server receives a request
    to change a file's permissions or ACL, it SHOULD recall all layouts
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 87]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    for that file and then MUST fence off any clients still holding
    outstanding layouts for the respective files by implicitly
    invalidating the previously distributed credential on all data file
@@ -4864,16 +4896,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    advertise this via the SECINFO mechanism rather than silently
    dropping connections.
 
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 87]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    This permission covers the client-facing paths only.  The metadata-
    server-to-storage-device control session is not optional in this
    respect: Section 4.4.2 requires that session to be mutually
@@ -4892,6 +4914,21 @@ Internet-Draft             Flex File Layout v2             December 2026
    coupled model the principal used to access the data file is the same
    as the one used to access the metadata file, so RPCSEC_GSS applies
    unchanged.  The two subsections below treat each model in turn.
+
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 88]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
 20.2.1.  Loosely Coupled
 
@@ -4922,14 +4959,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    with a tightly coupled system.  For example, if Kerberos V5 Generic
    Security Service Application Program Interface (GSS-API) [RFC4121] is
    used as the security mechanism, then the storage device could use a
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 88]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    control protocol to validate the RPC credentials to the metadata
    server.
 
@@ -4949,6 +4978,13 @@ Internet-Draft             Flex File Layout v2             December 2026
    tag does not transfer another user's authorization.  The identity and
    proxy rules in Section 4.4.5 preserve this distinction through
    writeback and repair.
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 89]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    Data server file ownership, modes, ACLs, or backend authorization
    outcomes remain subject to this document's access-control rules.  The
@@ -4975,17 +5011,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    CHECKSUM_ALG_NONE and the CRC variants provide bit-flip detection
    only.
 
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 89]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
 21.  IANA Considerations
 
    [RFC8881] introduced the "pNFS Layout Types Registry"; new layout
@@ -5005,6 +5030,17 @@ Internet-Draft             Flex File Layout v2             December 2026
    Registry".  This document defines new recallable objects for
    RCA4_TYPE_MASK_FF2_LAYOUT_MIN and RCA4_TYPE_MASK_FF2_LAYOUT_MAX (see
    Table 4).
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 90]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
     +===============================+=======+==========+===+==========+
     | Recallable Object Type Name   | Value | RFC      |How| Minor    |
@@ -5035,13 +5071,6 @@ Internet-Draft             Flex File Layout v2             December 2026
 
                      Table 5: EXCHGID4 Flag Assignments
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 90]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    This document requests IANA to allocate an attribute number in the
    NFSv4 attribute-number registry (see Section 20 of [RFC8881]).
 
@@ -5054,6 +5083,20 @@ Internet-Draft             Flex File Layout v2             December 2026
       +-----------+--------------------------+----------+-----------+
 
                     Table 6: NFSv4 Attribute Assignments
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 91]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
 22.  XDR Description of the Flexible File Version 2 Layout Type
 
@@ -5091,13 +5134,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    offset4, length4, etc., as well as more generic types such as
    uint32_t and uint64_t.
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 91]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    While the XDR can be appended to that from [RFC7863], the various
    code snippets belong in their respective areas of that XDR.
 
@@ -5110,6 +5146,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    compilation; concatenating either document to the base file is
    insufficient.  The operation and callback dispatch blocks amend
    existing unions rather than define new ones.  The trusted stateid
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 92]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    protocol supplies its own declarations and dispatch amendments in
    [I-D.haynes-nfsv4-trusted-stateids].
 
@@ -5143,17 +5187,6 @@ Internet-Draft             Flex File Layout v2             December 2026
               <https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-
               flexfiles-v2-linux-md-raid-00>.
 
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 92]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    [MOJETTE]  Haynes, T., "Mojette Transform Encodings", Work in
               Progress, Internet-Draft, draft-haynes-nfsv4-flexfiles-v2-
               mojette-00, December 2026,
@@ -5166,6 +5199,16 @@ Internet-Draft             Flex File Layout v2             December 2026
               passthrough-00, December 2026,
               <https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-
               flexfiles-v2-passthrough-00>.
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 93]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    [REPLICATED]
               Haynes, T., "REPLICATED Encoding", Work in Progress,
@@ -5198,18 +5241,6 @@ Internet-Draft             Flex File Layout v2             December 2026
               Specification Version 2", RFC 5531, DOI 10.17487/RFC5531,
               May 2009, <https://www.rfc-editor.org/rfc/rfc5531>.
 
-
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 93]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    [RFC5662]  Shepler, S., Ed., Eisler, M., Ed., and D. Noveck, Ed.,
               "Network File System (NFS) Version 4 Minor Version 1
               External Data Representation Standard (XDR) Description",
@@ -5227,6 +5258,13 @@ Internet-Draft             Flex File Layout v2             December 2026
    [RFC7862]  Haynes, T., "Network File System (NFS) Version 4 Minor
               Version 2 Protocol", RFC 7862, DOI 10.17487/RFC7862,
               November 2016, <https://www.rfc-editor.org/rfc/rfc7862>.
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 94]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    [RFC7863]  Haynes, T., "Network File System (NFS) Version 4 Minor
               Version 2 External Data Representation Standard (XDR)
@@ -5255,17 +5293,6 @@ Internet-Draft             Flex File Layout v2             December 2026
               DOI 10.17487/RFC9289, September 2022,
               <https://www.rfc-editor.org/rfc/rfc9289>.
 
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 94]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    [RS]       Haynes, T., "Reed-Solomon Vandermonde Encoding", Work in
               Progress, Internet-Draft, draft-haynes-nfsv4-flexfiles-v2-
               rs-vandermonde-00, December 2026,
@@ -5282,6 +5309,18 @@ Internet-Draft             Flex File Layout v2             December 2026
 
    [DCACHE]   dCache collaboration (DESY, Fermilab, NDGF), "dCache -- a
               distributed storage system", <https://dcache.org/>.
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 95]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    [I-D.haynes-nfsv4-flexfiles-v2-proxy-server]
               Haynes, T., "Proxy-Driven Server for Flexible Files
@@ -5311,17 +5350,6 @@ Internet-Draft             Flex File Layout v2             December 2026
               File Layout", RFC 8435, DOI 10.17487/RFC8435, August 2018,
               <https://www.rfc-editor.org/rfc/rfc8435>.
 
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 95]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
 Document Split
 
    This section is to be removed before publishing as an RFC.
@@ -5341,6 +5369,14 @@ Acknowledgments
    [REQUIREMENTS].
 
 Author's Address
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 96]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    Thomas Haynes
    Hammerspace
@@ -5373,4 +5409,24 @@ Author's Address
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 96]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 1 July 2027                 [Page 97]
