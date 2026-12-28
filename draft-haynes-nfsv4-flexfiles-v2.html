@@ -6078,11 +6078,29 @@ reconstruction machinery that erasure coding requires.<a href="#section-19.3-5.2
 fails to verify (see below), the client tries another.<a href="#section-19.3-5.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-19.3-6">What FFV2_ENCODING_REPLICATED adds beyond PASSTHROUGH, by virtue
-of using CHUNK_WRITE and CHUNK_READ:<a href="#section-19.3-6" class="pilcrow">¶</a></p>
+<p id="section-19.3-6">A successful per-replica checksum validates that response's covered
+bytes; it does not establish agreement with another replica or
+identify an authoritative version. If a client observes different
+payload bytes for the same logical range in two checksum-valid
+replicas, it <span class="bcp14">MUST</span> apply the existing owner/cohort, generation, and
+layout consistency rules in <span><a href="https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-chunks-00#section-10.3" class="relref">Section 10.3</a> of [<a href="#I-D.haynes-nfsv4-flexfiles-v2-chunks" class="cite xref">CHUNKS</a>]</span> and
+<span><a href="https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-chunks-00#section-6.8" class="relref">Section 6.8</a> of [<a href="#I-D.haynes-nfsv4-flexfiles-v2-chunks" class="cite xref">CHUNKS</a>]</span> before selecting content. Different
+generations can result from concurrent writes and do not alone
+establish corruption.<a href="#section-19.3-6" class="pilcrow">¶</a></p>
+<p id="section-19.3-7">If those rules do not resolve the disagreement, the client <span class="bcp14">MUST NOT</span> return an arbitrarily selected payload or repair one copy by
+overwriting it from the other. It <span class="bcp14">MUST</span> report the conflict to the
+metadata server under the existing I/O-error and repair rules and
+fail the affected read if bounded recovery cannot establish
+servable content. Resolution requires the existing metadata-server
+recovery authority and chunk protocol; a successful checksum,
+mirror position, largest current CAS guard, or replica majority
+alone <span class="bcp14">MUST NOT</span> elect a winner. This rule does not require comparing
+all replicas on every otherwise valid read.<a href="#section-19.3-7" class="pilcrow">¶</a></p>
+<p id="section-19.3-8">What FFV2_ENCODING_REPLICATED adds beyond PASSTHROUGH, by virtue
+of using CHUNK_WRITE and CHUNK_READ:<a href="#section-19.3-8" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-19.3-7.1">
-            <p id="section-19.3-7.1.1">Per-chunk checksum on write and on read.  The CRC is computed
+<li class="normal" id="section-19.3-9.1">
+            <p id="section-19.3-9.1.1">Per-chunk checksum on write and on read.  The CRC is computed
 by the client over the chunk header and chunk payload with
 the checksum field itself treated as zero
 (<span><a href="https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-chunks-00#section-10.7" class="relref">Section 10.7</a> of [<a href="#I-D.haynes-nfsv4-flexfiles-v2-chunks" class="cite xref">CHUNKS</a>]</span>), sent on the wire with the chunk,
@@ -6090,27 +6108,27 @@ recomputed by the data server before storing, and
 recomputed again from disk by the data server on every
 CHUNK_READ.  Wire-level bit flips are caught before the
 chunk is stored; on-disk bit rot is caught the next time
-the chunk is read.<a href="#section-19.3-7.1.1" class="pilcrow">¶</a></p>
+the chunk is read.<a href="#section-19.3-9.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-19.3-7.2">
-            <p id="section-19.3-7.2.1">Per-chunk repair granularity.  When one replica's CRC fails
+          <li class="normal" id="section-19.3-9.2">
+            <p id="section-19.3-9.2.1">Per-chunk repair granularity.  When one replica's CRC fails
 to verify and another replica's verifies, the repair unit
 is the chunk, not the file: CHUNK_READ the good replica,
 CHUNK_WRITE to the bad replica, done.  No whole-file
-resilvering is required.<a href="#section-19.3-7.2.1" class="pilcrow">¶</a></p>
+resilvering is required.<a href="#section-19.3-9.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-19.3-7.3">
-            <p id="section-19.3-7.3.1">Per-chunk concurrent writer disambiguation.  Mirrored
+          <li class="normal" id="section-19.3-9.3">
+            <p id="section-19.3-9.3.1">Per-chunk concurrent writer disambiguation.  Mirrored
 writes carry the same chunk_guard4 (<span><a href="https://datatracker.ietf.org/doc/html/draft-haynes-nfsv4-flexfiles-v2-chunks-00#section-10.2" class="relref">Section 10.2</a> of [<a href="#I-D.haynes-nfsv4-flexfiles-v2-chunks" class="cite xref">CHUNKS</a>]</span>)
 the erasure encoding types do.  Two clients racing to write
 the same offset of the same file fan out to every replica
 with a guard pair (generation, owning-client short-id) per
 chunk; the CHUNK_FINALIZE step resolves which writer's
 chunk wins and the other writer observes a deterministic
-loss instead of an unresolved split-mirror.<a href="#section-19.3-7.3.1" class="pilcrow">¶</a></p>
+loss instead of an unresolved split-mirror.<a href="#section-19.3-9.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-19.3-8">What FFV2_ENCODING_REPLICATED is for: files where the deployment
+<p id="section-19.3-10">What FFV2_ENCODING_REPLICATED is for: files where the deployment
 wants integrity and replication without the storage savings or
 the reconstruction story of erasure coding.  Small files that
 do not exceed a single stripe, files whose access pattern is
@@ -6119,14 +6137,14 @@ files where the operator prefers the simplicity of "any one
 replica is the file" over "k of (k + m) shards reconstruct the
 file."  The coding choice is per-file; a deployment can mix
 mirrored and erasure-coded files in the same namespace and
-pick whichever fits each file's profile.<a href="#section-19.3-8" class="pilcrow">¶</a></p>
-<p id="section-19.3-9">What FFV2_ENCODING_REPLICATED is not: a substitute for erasure
+pick whichever fits each file's profile.<a href="#section-19.3-10" class="pilcrow">¶</a></p>
+<p id="section-19.3-11">What FFV2_ENCODING_REPLICATED is not: a substitute for erasure
 coding when storage efficiency or multi-replica fault tolerance
 matters.  An N-way mirror tolerates up to N-1 replica losses
 but costs N x the payload; a (k, m) erasure coding tolerates m
 losses at (k + m)/k x the payload.  Both have per-chunk
 integrity under this document; the choice is the
-cost-vs-tolerance one.<a href="#section-19.3-9" class="pilcrow">¶</a></p>
+cost-vs-tolerance one.<a href="#section-19.3-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="sec-encoding-reserved-binding">
