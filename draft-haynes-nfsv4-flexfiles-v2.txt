@@ -4,8 +4,8 @@
 
 Network File System Version 4                                  T. Haynes
 Internet-Draft                                               Hammerspace
-Intended status: Standards Track                        28 December 2026
-Expires: 1 July 2027
+Intended status: Standards Track                        29 December 2026
+Expires: 2 July 2027
 
 
            Parallel NFS (pNFS) Flexible File Layout Version 2
@@ -53,7 +53,7 @@ Status of This Memo
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 1]
+Haynes                     Expires 2 July 2027                  [Page 1]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -68,7 +68,7 @@ Internet-Draft             Flex File Layout v2             December 2026
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 1 July 2027.
+   This Internet-Draft will expire on 2 July 2027.
 
 Copyright Notice
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 2]
+Haynes                     Expires 2 July 2027                  [Page 2]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -128,10 +128,10 @@ Internet-Draft             Flex File Layout v2             December 2026
      6.2.  ffv2_layout4  . . . . . . . . . . . . . . . . . . . . . .  38
        6.2.1.  ffv2_flags4 . . . . . . . . . . . . . . . . . . . . .  38
      6.3.  ffv2_file_info4 . . . . . . . . . . . . . . . . . . . . .  40
-     6.4.  ffv2_ds_flags4  . . . . . . . . . . . . . . . . . . . . .  40
+     6.4.  ffv2_ds_flags4  . . . . . . . . . . . . . . . . . . . . .  41
        6.4.1.  Unavailable Shard Positions . . . . . . . . . . . . .  43
        6.4.2.  Shared Write Membership . . . . . . . . . . . . . . .  44
-     6.5.  ffv2_data_server4 . . . . . . . . . . . . . . . . . . . .  44
+     6.5.  ffv2_data_server4 . . . . . . . . . . . . . . . . . . . .  45
      6.6.  ffv2_data_protection4 . . . . . . . . . . . . . . . . . .  46
      6.7.  ffv2_encoding_type_data4  . . . . . . . . . . . . . . . .  47
      6.8.  ffv2_stripes4 . . . . . . . . . . . . . . . . . . . . . .  48
@@ -142,7 +142,7 @@ Internet-Draft             Flex File Layout v2             December 2026
        6.11.2.  Error Codes from LAYOUTGET . . . . . . . . . . . . .  60
        6.11.3.  Client Interactions with
                FFV2_FLAGS_NO_IO_THRU_MDS . . . . . . . . . . . . . .  60
-     6.12. LAYOUTCOMMIT  . . . . . . . . . . . . . . . . . . . . . .  60
+     6.12. LAYOUTCOMMIT  . . . . . . . . . . . . . . . . . . . . . .  61
      6.13. Interactions between Devices and Layouts  . . . . . . . .  61
      6.14. Handling Version Errors . . . . . . . . . . . . . . . . .  61
    7.  Striping  . . . . . . . . . . . . . . . . . . . . . . . . . .  62
@@ -153,59 +153,59 @@ Internet-Draft             Flex File Layout v2             December 2026
      9.1.  Selecting a Mirror  . . . . . . . . . . . . . . . . . . .  66
      9.2.  Writing to Mirrors  . . . . . . . . . . . . . . . . . . .  67
        9.2.1.  Single Storage Device Updates Mirrors . . . . . . . .  67
-       9.2.2.  Client Updates All Mirrors  . . . . . . . . . . . . .  67
+       9.2.2.  Client Updates All Mirrors  . . . . . . . . . . . . .  68
        9.2.3.  Handling Write Errors . . . . . . . . . . . . . . . .  68
-       9.2.4.  Handling Write COMMITs  . . . . . . . . . . . . . . .  68
+       9.2.4.  Handling Write COMMITs  . . . . . . . . . . . . . . .  69
      9.3.  Metadata Server Resilvering of the File . . . . . . . . .  69
-   10. Flexible File Version 2 Layout Type Return  . . . . . . . . .  69
-     10.1.  I/O Error Reporting  . . . . . . . . . . . . . . . . . .  70
-       10.1.1.  ffv2_ioerr4  . . . . . . . . . . . . . . . . . . . .  71
-     10.2.  Layout Usage Statistics  . . . . . . . . . . . . . . . .  71
-       10.2.1.  ff_io_latency4 . . . . . . . . . . . . . . . . . . .  71
+   10. Flexible File Version 2 Layout Type Return  . . . . . . . . .  70
+     10.1.  I/O Error Reporting  . . . . . . . . . . . . . . . . . .  71
+       10.1.1.  ffv2_ioerr4  . . . . . . . . . . . . . . . . . . . .  72
+     10.2.  Layout Usage Statistics  . . . . . . . . . . . . . . . .  72
+       10.2.1.  ff_io_latency4 . . . . . . . . . . . . . . . . . . .  72
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 3]
+Haynes                     Expires 2 July 2027                  [Page 3]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
 
-       10.2.2.  ff_layoutupdate4 . . . . . . . . . . . . . . . . . .  72
-       10.2.3.  ff_iostats4  . . . . . . . . . . . . . . . . . . . .  73
-     10.3.  ffv2_layoutreturn4 . . . . . . . . . . . . . . . . . . .  74
-   11. Flexible File Version 2 Layout Type LAYOUTERROR . . . . . . .  75
-   12. Flexible File Version 2 Layout Type LAYOUTSTATS . . . . . . .  75
-   13. Flexible File Version 2 Layout Type Creation Hint . . . . . .  75
-   14. ff_layouthint4  . . . . . . . . . . . . . . . . . . . . . . .  76
-   15. Recalling a Layout  . . . . . . . . . . . . . . . . . . . . .  76
-     15.1.  CB_RECALL_ANY  . . . . . . . . . . . . . . . . . . . . .  76
-   16. Layout Revocation and Fencing . . . . . . . . . . . . . . . .  77
-   17. EXCHGID4_FLAG_USE_ERASURE_DS  . . . . . . . . . . . . . . . .  78
-   18. Attribute 89: fattr4_coding_block_size  . . . . . . . . . . .  79
-   19. Encoding Protocol Bindings  . . . . . . . . . . . . . . . . .  79
-     19.1.  Mixing of Encoding Types . . . . . . . . . . . . . . . .  79
-       19.1.1.  Steady-state heterogeneous mirrors . . . . . . . . .  82
-     19.2.  FFV2_ENCODING_PASSTHROUGH  . . . . . . . . . . . . . . .  83
-     19.3.  FFV2_ENCODING_REPLICATED . . . . . . . . . . . . . . . .  84
-     19.4.  Reserved Encoding Values . . . . . . . . . . . . . . . .  86
-     19.5.  Private Encoding Values  . . . . . . . . . . . . . . . .  86
-     19.6.  Encoding Applicability . . . . . . . . . . . . . . . . .  86
-     19.7.  Transition Safety  . . . . . . . . . . . . . . . . . . .  87
-   20. Security Considerations . . . . . . . . . . . . . . . . . . .  87
-     20.1.  Transport Layer Security . . . . . . . . . . . . . . . .  88
-     20.2.  RPCSEC_GSS and Security Services . . . . . . . . . . . .  89
-       20.2.1.  Loosely Coupled  . . . . . . . . . . . . . . . . . .  89
-       20.2.2.  Tightly Coupled  . . . . . . . . . . . . . . . . . .  90
-     20.3.  Trusted Stateids . . . . . . . . . . . . . . . . . . . .  90
-   21. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  91
-   22. XDR Description of the Flexible File Version 2 Layout Type  .  92
-   23. XDR Assembly  . . . . . . . . . . . . . . . . . . . . . . . .  93
-   24. References  . . . . . . . . . . . . . . . . . . . . . . . . .  93
-     24.1.  Normative References . . . . . . . . . . . . . . . . . .  93
-     24.2.  Informative References . . . . . . . . . . . . . . . . .  96
-   Document Split  . . . . . . . . . . . . . . . . . . . . . . . . .  97
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  97
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  97
+       10.2.2.  ff_layoutupdate4 . . . . . . . . . . . . . . . . . .  73
+       10.2.3.  ff_iostats4  . . . . . . . . . . . . . . . . . . . .  74
+     10.3.  ffv2_layoutreturn4 . . . . . . . . . . . . . . . . . . .  75
+   11. Flexible File Version 2 Layout Type LAYOUTERROR . . . . . . .  76
+   12. Flexible File Version 2 Layout Type LAYOUTSTATS . . . . . . .  76
+   13. Flexible File Version 2 Layout Type Creation Hint . . . . . .  76
+   14. ff_layouthint4  . . . . . . . . . . . . . . . . . . . . . . .  77
+   15. Recalling a Layout  . . . . . . . . . . . . . . . . . . . . .  77
+     15.1.  CB_RECALL_ANY  . . . . . . . . . . . . . . . . . . . . .  77
+   16. Layout Revocation and Fencing . . . . . . . . . . . . . . . .  78
+   17. EXCHGID4_FLAG_USE_ERASURE_DS  . . . . . . . . . . . . . . . .  79
+   18. Attribute 89: fattr4_coding_block_size  . . . . . . . . . . .  80
+   19. Encoding Protocol Bindings  . . . . . . . . . . . . . . . . .  80
+     19.1.  Mixing of Encoding Types . . . . . . . . . . . . . . . .  80
+       19.1.1.  Steady-state heterogeneous mirrors . . . . . . . . .  83
+     19.2.  FFV2_ENCODING_PASSTHROUGH  . . . . . . . . . . . . . . .  84
+     19.3.  FFV2_ENCODING_REPLICATED . . . . . . . . . . . . . . . .  85
+     19.4.  Reserved Encoding Values . . . . . . . . . . . . . . . .  87
+     19.5.  Private Encoding Values  . . . . . . . . . . . . . . . .  87
+     19.6.  Encoding Applicability . . . . . . . . . . . . . . . . .  87
+     19.7.  Transition Safety  . . . . . . . . . . . . . . . . . . .  88
+   20. Security Considerations . . . . . . . . . . . . . . . . . . .  88
+     20.1.  Transport Layer Security . . . . . . . . . . . . . . . .  89
+     20.2.  RPCSEC_GSS and Security Services . . . . . . . . . . . .  90
+       20.2.1.  Loosely Coupled  . . . . . . . . . . . . . . . . . .  90
+       20.2.2.  Tightly Coupled  . . . . . . . . . . . . . . . . . .  91
+     20.3.  Trusted Stateids . . . . . . . . . . . . . . . . . . . .  91
+   21. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  92
+   22. XDR Description of the Flexible File Version 2 Layout Type  .  93
+   23. XDR Assembly  . . . . . . . . . . . . . . . . . . . . . . . .  94
+   24. References  . . . . . . . . . . . . . . . . . . . . . . . . .  94
+     24.1.  Normative References . . . . . . . . . . . . . . . . . .  94
+     24.2.  Informative References . . . . . . . . . . . . . . . . .  97
+   Document Split  . . . . . . . . . . . . . . . . . . . . . . . . .  98
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  98
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  98
 
 1.  Introduction
 
@@ -221,7 +221,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 4]
+Haynes                     Expires 2 July 2027                  [Page 4]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 5]
+Haynes                     Expires 2 July 2027                  [Page 5]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 6]
+Haynes                     Expires 2 July 2027                  [Page 6]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 7]
+Haynes                     Expires 2 July 2027                  [Page 7]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 8]
+Haynes                     Expires 2 July 2027                  [Page 8]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -501,7 +501,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                  [Page 9]
+Haynes                     Expires 2 July 2027                  [Page 9]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 10]
+Haynes                     Expires 2 July 2027                 [Page 10]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 11]
+Haynes                     Expires 2 July 2027                 [Page 11]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 12]
+Haynes                     Expires 2 July 2027                 [Page 12]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 13]
+Haynes                     Expires 2 July 2027                 [Page 13]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 14]
+Haynes                     Expires 2 July 2027                 [Page 14]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 15]
+Haynes                     Expires 2 July 2027                 [Page 15]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 16]
+Haynes                     Expires 2 July 2027                 [Page 16]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -949,7 +949,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 17]
+Haynes                     Expires 2 July 2027                 [Page 17]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 18]
+Haynes                     Expires 2 July 2027                 [Page 18]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 19]
+Haynes                     Expires 2 July 2027                 [Page 19]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 20]
+Haynes                     Expires 2 July 2027                 [Page 20]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 21]
+Haynes                     Expires 2 July 2027                 [Page 21]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 22]
+Haynes                     Expires 2 July 2027                 [Page 22]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 23]
+Haynes                     Expires 2 July 2027                 [Page 23]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 24]
+Haynes                     Expires 2 July 2027                 [Page 24]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1397,7 +1397,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 25]
+Haynes                     Expires 2 July 2027                 [Page 25]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1453,7 +1453,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 26]
+Haynes                     Expires 2 July 2027                 [Page 26]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1509,7 +1509,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 27]
+Haynes                     Expires 2 July 2027                 [Page 27]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1565,7 +1565,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 28]
+Haynes                     Expires 2 July 2027                 [Page 28]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1621,7 +1621,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 29]
+Haynes                     Expires 2 July 2027                 [Page 29]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1677,7 +1677,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 30]
+Haynes                     Expires 2 July 2027                 [Page 30]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1733,7 +1733,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 31]
+Haynes                     Expires 2 July 2027                 [Page 31]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1789,7 +1789,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 32]
+Haynes                     Expires 2 July 2027                 [Page 32]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1845,7 +1845,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 33]
+Haynes                     Expires 2 July 2027                 [Page 33]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1901,7 +1901,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 34]
+Haynes                     Expires 2 July 2027                 [Page 34]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -1957,7 +1957,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 35]
+Haynes                     Expires 2 July 2027                 [Page 35]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2013,7 +2013,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 36]
+Haynes                     Expires 2 July 2027                 [Page 36]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2069,7 +2069,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 37]
+Haynes                     Expires 2 July 2027                 [Page 37]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2125,7 +2125,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 38]
+Haynes                     Expires 2 July 2027                 [Page 38]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2142,7 +2142,10 @@ Internet-Draft             Flex File Layout v2             December 2026
    FFV2_FLAGS_NO_IO_THRU_MDS:  When set, the client MUST NOT proxy I/O
       operations through the metadata server, even after detecting a
       network disconnect to a storage device.  When unset, the client
-      MAY retry failed I/O via the metadata server.
+      MAY retry failed I/O through the metadata server only under the
+      encoding-specific rules in Section 8.1 and Section 8.2.  A clear
+      flag does not establish chunk translation or a route to a
+      translating proxy server.
 
    FFV2_FLAGS_NO_READ_IO:  When set, the client MUST NOT issue READ
       against layouts of iomode LAYOUTIOMODE4_RW, and MUST instead
@@ -2171,20 +2174,23 @@ Internet-Draft             Flex File Layout v2             December 2026
       all mirrors directly.
 
    FFV2_FLAGS_ONLY_ONE_WRITER:  When set, the client is the exclusive
+
+
+
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 39]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
       writer for the layout and MAY issue CHUNK_WRITE without setting
       cwa_guard, retaining the ability to use CHUNK_ROLLBACK in the
       event of a write hole caused by overwriting.  When unset, the
       client MUST set cwa_guard on every CHUNK_WRITE so that
       chunk_guard4 CAS can prevent collisions across concurrent writers.
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 39]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
 6.3.  ffv2_file_info4
 
@@ -2224,6 +2230,18 @@ Internet-Draft             Flex File Layout v2             December 2026
       deployment's back-end control protocol expects the client to
       present; this document does not further specify that value.
 
+
+
+
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 40]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    Because ffv2ds_file_info<> has one element per (version,
    minorversion, coupling) tuple advertised on the data server (parallel
    to ffv2da_versions<>), a single data server that exposes both loose
@@ -2232,15 +2250,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    O; it presents that tuple's stateid on subsequent CHUNK operations.
 
 6.4.  ffv2_ds_flags4
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 40]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
       /// const FFV2_DS_FLAGS_ACTIVE        = 0x00000001;
       /// const FFV2_DS_FLAGS_PARITY        = 0x00000004;
@@ -2280,6 +2289,15 @@ Internet-Draft             Flex File Layout v2             December 2026
    recorded in the chunk_guard4; the guard values still match across the
    mirror set by construction, but the physical write path differs.
 
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 41]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    Over the lifetime of a file, a single data server MAY transition
    ACTIVE -> REPAIR (on replacement) or REPAIR -> ACTIVE (once the
    metadata server has accepted the reconstructed content as
@@ -2290,13 +2308,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    The client is not the driver in either direction; both are metadata-
    server-initiated changes that a client observes only by refreshing
    its layout.
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 41]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
    ACTIVE -> REPAIR:  Triggered when a client (or the metadata server
       itself, via scrub) reports a failure via LAYOUTERROR against a
@@ -2334,6 +2345,15 @@ Internet-Draft             Flex File Layout v2             December 2026
    index addressing.  A client MUST NOT infer that a REPAIR-flagged
    entry serves a different shard than the ACTIVE entry it replaced.
 
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 42]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    If the same payload identifier appears at the same shard position
    across an ACTIVE entry (about to be retired) and a REPAIR entry
    (being promoted) during a transition window, the two entries are
@@ -2344,15 +2364,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    CHUNK_WRITE failure against an ACTIVE MUST report the failure via
    LAYOUTERROR and rely on the metadata-server-initiated repair flow
    above to promote a replacement.
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 42]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
    The FFV2_DS_FLAGS_PROXY flag identifies a data-server entry that
    names a proxy server rather than a real storage device.  A client
@@ -2391,24 +2402,18 @@ Internet-Draft             Flex File Layout v2             December 2026
    These fields authorize no access.  Other structural constraints,
    including file-info/version-array alignment, remain applicable.
    Device eligibility requirements apply to usable positions;
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 43]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    unavailable positions are not advertised as data access endpoints.
    Clients need not resolve their device information before using
    available positions.  A later LAYOUTGET can make a position usable
    only after its data and authorization satisfy the grant rules.
-
-
-
-
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 43]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
 6.4.2.  Shared Write Membership
 
@@ -2454,17 +2459,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    Revocation, drain, and repair still cover any excluded member
    retaining old authorization or chunk state.
 
-6.5.  ffv2_data_server4
 
 
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 44]
+Haynes                     Expires 2 July 2027                 [Page 44]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
+
+6.5.  ffv2_data_server4
 
       /// struct ffv2_data_server4 {
       ///     deviceid4               ffv2ds_deviceid;
@@ -2515,9 +2517,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 45]
+Haynes                     Expires 2 July 2027                 [Page 45]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2573,7 +2573,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 46]
+Haynes                     Expires 2 July 2027                 [Page 46]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2629,7 +2629,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 47]
+Haynes                     Expires 2 July 2027                 [Page 47]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2685,7 +2685,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 48]
+Haynes                     Expires 2 July 2027                 [Page 48]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2741,7 +2741,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 49]
+Haynes                     Expires 2 July 2027                 [Page 49]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2797,7 +2797,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 50]
+Haynes                     Expires 2 July 2027                 [Page 50]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2853,7 +2853,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 51]
+Haynes                     Expires 2 July 2027                 [Page 51]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2909,7 +2909,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 52]
+Haynes                     Expires 2 July 2027                 [Page 52]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -2965,7 +2965,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 53]
+Haynes                     Expires 2 July 2027                 [Page 53]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3021,7 +3021,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 54]
+Haynes                     Expires 2 July 2027                 [Page 54]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3077,7 +3077,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 55]
+Haynes                     Expires 2 July 2027                 [Page 55]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3090,12 +3090,14 @@ Internet-Draft             Flex File Layout v2             December 2026
           ffv2lh_supported_types list to learn the server's encoding
           repertoire through the errors returned.
 
-      2.  Fall back to I/O via the metadata server itself, so the
-          client's reads and writes are satisfied by the metadata server
-          translating to the underlying data server encoding on the
-          client's behalf (see Section 4.2 for the metadata-server I/O
-          fallback).  This is correct but serializes all I/O for the
-          encoding-ignorant client through a single actor.
+      2.  Route ordinary NFS I/O through the metadata server.  For a
+          chunked encoding, this option requires an established
+          translating proxy route for the affected file and range under
+          Section 8.2; the metadata server does not acquire that
+          capability by clearing FFV2_FLAGS_NO_IO_THRU_MDS.  Without
+          that route, this option is unavailable.  When available, it
+          serializes the client's I/O through the metadata-server
+          endpoint.
 
       3.  Route the client through a translating proxy that understands
           both the file's native encoding and an encoding the client
@@ -3131,9 +3133,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-
-
-Haynes                     Expires 1 July 2027                 [Page 56]
+Haynes                     Expires 2 July 2027                 [Page 56]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3189,7 +3189,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 57]
+Haynes                     Expires 2 July 2027                 [Page 57]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3245,7 +3245,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 58]
+Haynes                     Expires 2 July 2027                 [Page 58]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3301,7 +3301,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 59]
+Haynes                     Expires 2 July 2027                 [Page 59]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3344,7 +3344,23 @@ Internet-Draft             Flex File Layout v2             December 2026
    (for example, via the encoding-negotiation fallback path in
    Section 6.11.1), the metadata server MUST clear NO_IO_THRU_MDS on the
    fallback layout it issues.  A client MUST NOT interpret a set
-   NO_IO_THRU_MDS flag as advisory or bypass it.
+   NO_IO_THRU_MDS flag as advisory or bypass it.  Clearing the flag
+   removes that prohibition; it does not establish that ordinary
+   metadata-server I/O can service a chunked representation.  The route
+   and recovery requirements in Section 8.2 remain applicable.
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 60]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
 6.12.  LAYOUTCOMMIT
 
@@ -3352,15 +3368,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    loca_layoutupdate argument to LAYOUTCOMMIT.  If lou_type is
    LAYOUT4_FLEX_FILES_V2, the lou_body field MUST have a zero length
    (see Section 18.42.1 of [RFC8881]).
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 60]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
 6.13.  Interactions between Devices and Layouts
 
@@ -3403,6 +3410,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    see if the metadata server can provide a different combination, or it
    can fall back to doing the I/O through the metadata server.
 
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 61]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    A coupling mismatch is reported the same way but with a different
    error.  Section 5.1 constrains which (ffv2dv_version,
    ffv2dv_minorversion, ffv2dv_coupling) tuples are valid for a given
@@ -3410,14 +3425,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    encoding the mirror names.  Where the storage device advertises
    another tuple that can serve it, the client uses that one.  Where no
    advertised tuple for the storage device can serve it -- every entry
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 61]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    using NFSv3 or NFSv4.1 for a chunked mirror, for instance -- the
    client MUST NOT issue I/O to that storage device for that mirror, and
    reports the storage device in ffv2_ioerr4 with de_status set to
@@ -3458,21 +3465,17 @@ Internet-Draft             Flex File Layout v2             December 2026
       that follow the dense layout convention of Section 13.4.4 of
       [RFC8881].
 
-   The mapping math for sparse and dense is given in Figure 20.  Common
-   definitions apply to both.
 
 
 
 
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 62]
+Haynes                     Expires 2 July 2027                 [Page 62]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
+
+   The mapping math for sparse and dense is given in Figure 20.  Common
+   definitions apply to both.
 
    L: logical offset within the file (bytes)
    U: stripe-unit size in bytes  = ffv2m_striping_unit_size
@@ -3522,10 +3525,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 63]
+Haynes                     Expires 2 July 2027                 [Page 63]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3563,6 +3563,33 @@ Internet-Draft             Flex File Layout v2             December 2026
    does not implement this chunk protocol.  An ordinary NFS request
    through the metadata server therefore requires proxy translation.
 
+   Before retrying chunked I/O as ordinary NFS READ or WRITE through the
+   metadata server, the client MUST have an explicitly established
+   translation route for the affected file, logical range, and encoding.
+   The route must be established through a supported routing protocol or
+   explicit deployment configuration.  A clear
+   FFV2_FLAGS_NO_IO_THRU_MDS, the existence of some registered proxy
+   server, or a proxy-marked data-server entry alone does not establish
+   that metadata-server route.  A layout naming a proxy server directs
+   I/O to that advertised data endpoint under its selected encoding; it
+   does not redirect ordinary metadata-server READ or WRITE there.
+
+   If the client cannot establish the required route, it MUST NOT
+   attempt ordinary metadata-server fallback for chunked I/O.  It
+   follows the applicable replica or reconstruction, layout recovery,
+   and bounded error paths instead.  An established route does not waive
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 64]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
+   a set FFV2_FLAGS_NO_IO_THRU_MDS or the chunk protocol's status-
+   specific and uncertain-completion recovery requirements.  This
+   document adds no route-discovery operation or capability bit.
+
    For a CHUNK_READ error on REPLICATED data, the client SHOULD try
    another intact replica through CHUNK_READ.  For an erasure-coded
    stripe, the client SHOULD attempt reconstruction when it holds at
@@ -3578,14 +3605,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    return the layout with the ioerr recorded after its storage-device-
    directed retries have been exhausted.  The client MUST follow the
    chunk protocol's status-specific recovery rules, including cohort-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 64]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    wide recovery for guard loss.  It MUST NOT bypass the chunk protocol
    by retrying the same I/O through the metadata server as an ordinary
    NFSv4.1+ READ or WRITE without proxy translation.
@@ -3614,6 +3633,15 @@ Internet-Draft             Flex File Layout v2             December 2026
    sketched in Figure 18 -- and there is no cross-mirror constraint that
    striping patterns or encoding choices match.
 
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 65]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    There is likewise no assumption that each copy of the mirror is
    stored identically on the storage devices.  For example, one device
    might employ compression or deduplication on the data.  What each
@@ -3634,14 +3662,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    mirroring.  With this approach, the client is responsible for making
    sure modifications are made on all copies of the layout segments it
    is informed of via the layout.  If a layout segment is being
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 65]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
-
    resilvered to a storage device, that mirrored copy will not be in the
    layout.  Thus, the metadata server (or a proxy server acting on its
    behalf, if one is available for the file) MUST update that copy until
@@ -3670,6 +3690,14 @@ Internet-Draft             Flex File Layout v2             December 2026
    However, what should not be involved in that calculation is a
    perceived network distance between the client and the storage device.
    The client is better situated for making that determination based on
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 66]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
    past interaction with the storage device over the different available
    network interfaces between the two; that is, the metadata server
    might not know about a transient outage between the client and
@@ -3688,15 +3716,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    eligible mirror under its read-selection policy.  A reply that makes
    no progress requires bounded retry with backoff or the normal error-
    recovery path; it MUST NOT cause an unbounded busy loop.
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 66]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
    A successful reply with eof = TRUE can contain the final bytes of the
    file.  Normal EOF does not require probing every mirror.  If an EOF
@@ -3725,6 +3744,16 @@ Internet-Draft             Flex File Layout v2             December 2026
    use ffv2ds_efficiency as described in Section 9.1 when making this
    choice.
 
+
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 67]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
 9.2.2.  Client Updates All Mirrors
 
    If the FFV2_FLAGS_WRITE_ONE_MIRROR flag in ffv2l_flags is not set,
@@ -3740,19 +3769,6 @@ Internet-Draft             Flex File Layout v2             December 2026
    If the client is updating the mirrors in parallel, then it SHOULD
    wait until all storage devices respond so that it can report all
    errors encountered during the update.
-
-
-
-
-
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 67]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
 9.2.3.  Handling Write Errors
 
@@ -3785,6 +3801,15 @@ Internet-Draft             Flex File Layout v2             December 2026
    trigger a CB_LAYOUTRECALL if the metadata server determines it needs
    to start repairing the file.
 
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 68]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
+
 9.2.4.  Handling Write COMMITs
 
    When stable writes are done to the metadata server or to a single
@@ -3801,14 +3826,6 @@ Internet-Draft             Flex File Layout v2             December 2026
 
    In order to avoid situations in which stale data is read from
    replicas to which writes have not been propagated:
-
-
-
-
-Haynes                     Expires 1 July 2027                 [Page 68]
-
-Internet-Draft             Flex File Layout v2             December 2026
-
 
    *  A client that has outstanding unstable writes made to single node
       (metadata server or storage device) MUST do all reads from that
@@ -3832,6 +3849,22 @@ Internet-Draft             Flex File Layout v2             December 2026
    client issues a LAYOUTGET for a writable layout segment that is in
    the process of being resilvered, then the metadata server can deny
    that request with an NFS4ERR_LAYOUTUNAVAILABLE.
+
+
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 69]
+
+Internet-Draft             Flex File Layout v2             December 2026
+
 
    The client's fallback while the layout is withheld follows the per-
    encoding rules in Section 8.1 and Section 8.2: for a PASSTHROUGH
@@ -3861,7 +3894,30 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 69]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Haynes                     Expires 2 July 2027                 [Page 70]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3917,7 +3973,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 70]
+Haynes                     Expires 2 July 2027                 [Page 71]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -3973,7 +4029,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 71]
+Haynes                     Expires 2 July 2027                 [Page 72]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4029,7 +4085,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 72]
+Haynes                     Expires 2 July 2027                 [Page 73]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4085,7 +4141,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 73]
+Haynes                     Expires 2 July 2027                 [Page 74]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4141,7 +4197,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 74]
+Haynes                     Expires 2 July 2027                 [Page 75]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4197,7 +4253,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 75]
+Haynes                     Expires 2 July 2027                 [Page 76]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4253,7 +4309,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 76]
+Haynes                     Expires 2 July 2027                 [Page 77]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4309,7 +4365,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 77]
+Haynes                     Expires 2 July 2027                 [Page 78]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4365,7 +4421,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 78]
+Haynes                     Expires 2 July 2027                 [Page 79]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4421,7 +4477,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 79]
+Haynes                     Expires 2 July 2027                 [Page 80]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4477,7 +4533,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 80]
+Haynes                     Expires 2 July 2027                 [Page 81]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4533,7 +4589,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 81]
+Haynes                     Expires 2 July 2027                 [Page 82]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4589,7 +4645,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 82]
+Haynes                     Expires 2 July 2027                 [Page 83]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4645,7 +4701,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 83]
+Haynes                     Expires 2 July 2027                 [Page 84]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4701,7 +4757,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 84]
+Haynes                     Expires 2 July 2027                 [Page 85]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4757,7 +4813,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 85]
+Haynes                     Expires 2 July 2027                 [Page 86]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4813,7 +4869,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 86]
+Haynes                     Expires 2 July 2027                 [Page 87]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4869,7 +4925,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 87]
+Haynes                     Expires 2 July 2027                 [Page 88]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4925,7 +4981,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 88]
+Haynes                     Expires 2 July 2027                 [Page 89]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -4981,7 +5037,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 89]
+Haynes                     Expires 2 July 2027                 [Page 90]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5037,7 +5093,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 90]
+Haynes                     Expires 2 July 2027                 [Page 91]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5093,7 +5149,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 91]
+Haynes                     Expires 2 July 2027                 [Page 92]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5149,7 +5205,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 92]
+Haynes                     Expires 2 July 2027                 [Page 93]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5205,7 +5261,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 93]
+Haynes                     Expires 2 July 2027                 [Page 94]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5261,7 +5317,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 94]
+Haynes                     Expires 2 July 2027                 [Page 95]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5317,7 +5373,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 95]
+Haynes                     Expires 2 July 2027                 [Page 96]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5373,7 +5429,7 @@ Internet-Draft             Flex File Layout v2             December 2026
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 96]
+Haynes                     Expires 2 July 2027                 [Page 97]
 
 Internet-Draft             Flex File Layout v2             December 2026
 
@@ -5429,4 +5485,4 @@ Author's Address
 
 
 
-Haynes                     Expires 1 July 2027                 [Page 97]
+Haynes                     Expires 2 July 2027                 [Page 98]
