@@ -1863,8 +1863,11 @@ FFV2_FLAGS_NO_IO_THRU_MDS:
 
 :  When set, the client MUST NOT proxy I/O operations through
 the metadata server, even after detecting a network disconnect
-to a storage device.  When unset, the client MAY retry failed
-I/O via the metadata server.
+to a storage device. When unset, the client MAY retry failed I/O
+through the metadata server only under the encoding-specific rules
+in {{sec-io-error-retry-mirrored}} and
+{{sec-io-error-retry-chunked}}. A clear flag does not establish
+chunk translation or a route to a translating proxy server.
 
 FFV2_FLAGS_NO_READ_IO:
 
@@ -2681,12 +2684,14 @@ Fallback when no overlap exists:
        ffv2lh_supported_types list to learn the server's encoding
        repertoire through the errors returned.
 
-   2.  Fall back to I/O via the metadata server itself, so the
-       client's reads and writes are satisfied by the metadata server
-       translating to the underlying data server encoding on the client's
-       behalf (see {{sec-Fencing-Clients}} for the metadata-server I/O
-       fallback).  This is correct but serializes all I/O for
-       the encoding-ignorant client through a single actor.
+   2.  Route ordinary NFS I/O through the metadata server. For
+       a chunked encoding, this option requires an established
+       translating proxy route for the affected file and range
+       under {{sec-io-error-retry-chunked}}; the metadata server
+       does not acquire that capability by clearing
+       FFV2_FLAGS_NO_IO_THRU_MDS. Without that route, this option
+       is unavailable. When available, it serializes the client's
+       I/O through the metadata-server endpoint.
 
    3.  Route the client through a translating proxy that
        understands both the file's native encoding and an encoding
@@ -2915,7 +2920,11 @@ metadata server is required (for example, via the
 encoding-negotiation fallback path in {{sec-encoding-negotiation}}),
 the metadata server MUST clear NO_IO_THRU_MDS on the
 fallback layout it issues.  A client MUST NOT interpret
-a set NO_IO_THRU_MDS flag as advisory or bypass it.
+a set NO_IO_THRU_MDS flag as advisory or bypass it. Clearing the
+flag removes that prohibition; it does not establish that ordinary
+metadata-server I/O can service a chunked representation. The
+route and recovery requirements in {{sec-io-error-retry-chunked}}
+remain applicable.
 
 ##  LAYOUTCOMMIT
 
@@ -3100,6 +3109,25 @@ checksum, guard, and lifecycle remain part of the data path. Ordinary
 NFS READ or WRITE against that data file does not implement this
 chunk protocol. An ordinary NFS request through the metadata server
 therefore requires proxy translation.
+
+Before retrying chunked I/O as ordinary NFS READ or WRITE through
+the metadata server, the client MUST have an explicitly established
+translation route for the affected file, logical range, and encoding.
+The route must be established through a supported routing protocol
+or explicit deployment configuration. A clear
+FFV2_FLAGS_NO_IO_THRU_MDS, the existence of some registered proxy
+server, or a proxy-marked data-server entry alone does not establish
+that metadata-server route. A layout naming a proxy server directs
+I/O to that advertised data endpoint under its selected encoding;
+it does not redirect ordinary metadata-server READ or WRITE there.
+
+If the client cannot establish the required route, it MUST NOT
+attempt ordinary metadata-server fallback for chunked I/O. It
+follows the applicable replica or reconstruction, layout recovery,
+and bounded error paths instead. An established route does not
+waive a set FFV2_FLAGS_NO_IO_THRU_MDS or the chunk protocol's
+status-specific and uncertain-completion recovery requirements.
+This document adds no route-discovery operation or capability bit.
 
 For a CHUNK_READ error on REPLICATED data, the client SHOULD try
 another intact replica through CHUNK_READ. For an erasure-coded
