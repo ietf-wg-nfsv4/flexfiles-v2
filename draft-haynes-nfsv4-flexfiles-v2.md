@@ -1198,6 +1198,14 @@ clientid asserts support for this binding. The metadata server MUST
 NOT issue a trusted entry to a clientid lacking that negotiation.
 Entries using another coupling model retain that model's rules.
 
+The feature choice is scoped to each NFS client owner and clientid,
+as defined by the control specification. NFSv4.2 support alone does
+not select trusted-stateid coupling. Mounts sharing a clientid MUST
+share the feature setting; concurrent contexts requiring different
+settings need distinct client owners and clientids. This choice does not replace per-user
+authorization: principals using the same clientid retain the
+independent grants required by {{sec-v2-trusted-stateids}}.
+
 ###  Control Session {#sec-tight-coupling-control-session}
 
 The control-purpose negotiation and mutual authentication
