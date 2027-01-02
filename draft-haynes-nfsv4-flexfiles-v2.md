@@ -3642,6 +3642,19 @@ use LAYOUTERROR (see {{Section 15.6 of RFC7862}}) to communicate
 that information.  For the flexible file v2 layout, this means
 that LAYOUTERROR4args is treated the same as ffv2_ioerr4.
 
+A successful LAYOUTERROR acknowledges the error report. It does not
+confirm repair completion or transfer custody of chunk generations
+or locks. The client MUST NOT release outstanding chunk-retention,
+lock, or recovery obligations solely because the report succeeded.
+Those obligations follow the chunk protocol's settlement and
+explicit custody-transfer rules in {{Section 6.9 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}
+and {{Section 4.4 of I-D.haynes-nfsv4-flexfiles-v2-chunks}}.
+
+The error-reporting rules in {{Section 15.6.3 of RFC7862}} remain
+applicable. This binding adds no LAYOUTERROR report-processing
+error for a failure to journal or schedule repair. Success does not
+assert that every error report was durably recorded.
+
 #  Flexible File Version 2 Layout Type LAYOUTSTATS
 
 If the client is using NFSv4.2 to communicate with the metadata
