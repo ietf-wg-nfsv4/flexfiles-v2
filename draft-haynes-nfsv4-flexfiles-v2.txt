@@ -4,8 +4,8 @@
 
 Network File System Version 4                                  T. Haynes
 Internet-Draft                                               Hammerspace
-Intended status: Standards Track                          1 January 2027
-Expires: 5 July 2027
+Intended status: Standards Track                          2 January 2027
+Expires: 6 July 2027
 
 
            Parallel NFS (pNFS) Flexible File Layout Version 2
@@ -53,7 +53,7 @@ Status of This Memo
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 1]
+Haynes                     Expires 6 July 2027                  [Page 1]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -68,7 +68,7 @@ Internet-Draft             Flex File Layout v2              January 2027
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 5 July 2027.
+   This Internet-Draft will expire on 6 July 2027.
 
 Copyright Notice
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 2]
+Haynes                     Expires 6 July 2027                  [Page 2]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -165,7 +165,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 3]
+Haynes                     Expires 6 July 2027                  [Page 3]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -178,9 +178,9 @@ Internet-Draft             Flex File Layout v2              January 2027
    13. Flexible File Version 2 Layout Type Creation Hint . . . . . .  77
    14. ff_layouthint4  . . . . . . . . . . . . . . . . . . . . . . .  78
    15. Recalling a Layout  . . . . . . . . . . . . . . . . . . . . .  78
-     15.1.  CB_RECALL_ANY  . . . . . . . . . . . . . . . . . . . . .  78
-   16. Layout Revocation and Fencing . . . . . . . . . . . . . . . .  79
-   17. EXCHGID4_FLAG_USE_ERASURE_DS  . . . . . . . . . . . . . . . .  80
+     15.1.  CB_RECALL_ANY  . . . . . . . . . . . . . . . . . . . . .  79
+   16. Layout Revocation and Fencing . . . . . . . . . . . . . . . .  80
+   17. EXCHGID4_FLAG_USE_ERASURE_DS  . . . . . . . . . . . . . . . .  81
    18. Attribute 89: fattr4_coding_block_size  . . . . . . . . . . .  81
    19. Encoding Protocol Bindings  . . . . . . . . . . . . . . . . .  81
      19.1.  Mixing of Encoding Types . . . . . . . . . . . . . . . .  81
@@ -221,7 +221,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 4]
+Haynes                     Expires 6 July 2027                  [Page 4]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -277,7 +277,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 5]
+Haynes                     Expires 6 July 2027                  [Page 5]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -333,7 +333,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 6]
+Haynes                     Expires 6 July 2027                  [Page 6]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -389,7 +389,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 7]
+Haynes                     Expires 6 July 2027                  [Page 7]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -445,7 +445,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 8]
+Haynes                     Expires 6 July 2027                  [Page 8]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -501,7 +501,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                  [Page 9]
+Haynes                     Expires 6 July 2027                  [Page 9]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -557,7 +557,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 10]
+Haynes                     Expires 6 July 2027                 [Page 10]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -613,7 +613,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 11]
+Haynes                     Expires 6 July 2027                 [Page 11]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -669,7 +669,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 12]
+Haynes                     Expires 6 July 2027                 [Page 12]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -725,7 +725,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 13]
+Haynes                     Expires 6 July 2027                 [Page 13]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -781,7 +781,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 14]
+Haynes                     Expires 6 July 2027                 [Page 14]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -837,7 +837,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 15]
+Haynes                     Expires 6 July 2027                 [Page 15]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -893,7 +893,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 16]
+Haynes                     Expires 6 July 2027                 [Page 16]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -949,7 +949,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 17]
+Haynes                     Expires 6 July 2027                 [Page 17]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1005,7 +1005,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 18]
+Haynes                     Expires 6 July 2027                 [Page 18]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1061,7 +1061,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 19]
+Haynes                     Expires 6 July 2027                 [Page 19]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1117,7 +1117,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 20]
+Haynes                     Expires 6 July 2027                 [Page 20]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1173,7 +1173,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 21]
+Haynes                     Expires 6 July 2027                 [Page 21]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1229,7 +1229,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 22]
+Haynes                     Expires 6 July 2027                 [Page 22]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1285,7 +1285,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 23]
+Haynes                     Expires 6 July 2027                 [Page 23]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1341,7 +1341,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 24]
+Haynes                     Expires 6 July 2027                 [Page 24]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1397,7 +1397,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 25]
+Haynes                     Expires 6 July 2027                 [Page 25]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1453,7 +1453,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 26]
+Haynes                     Expires 6 July 2027                 [Page 26]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1509,7 +1509,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 27]
+Haynes                     Expires 6 July 2027                 [Page 27]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1565,7 +1565,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 28]
+Haynes                     Expires 6 July 2027                 [Page 28]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1621,7 +1621,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 29]
+Haynes                     Expires 6 July 2027                 [Page 29]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1677,7 +1677,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 30]
+Haynes                     Expires 6 July 2027                 [Page 30]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1733,7 +1733,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 31]
+Haynes                     Expires 6 July 2027                 [Page 31]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1789,7 +1789,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 32]
+Haynes                     Expires 6 July 2027                 [Page 32]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1845,7 +1845,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 33]
+Haynes                     Expires 6 July 2027                 [Page 33]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1901,7 +1901,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 34]
+Haynes                     Expires 6 July 2027                 [Page 34]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -1957,7 +1957,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 35]
+Haynes                     Expires 6 July 2027                 [Page 35]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2013,7 +2013,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 36]
+Haynes                     Expires 6 July 2027                 [Page 36]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2069,7 +2069,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 37]
+Haynes                     Expires 6 July 2027                 [Page 37]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2125,7 +2125,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 38]
+Haynes                     Expires 6 July 2027                 [Page 38]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2181,7 +2181,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 39]
+Haynes                     Expires 6 July 2027                 [Page 39]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2237,7 +2237,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 40]
+Haynes                     Expires 6 July 2027                 [Page 40]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2293,7 +2293,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 41]
+Haynes                     Expires 6 July 2027                 [Page 41]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2349,7 +2349,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 42]
+Haynes                     Expires 6 July 2027                 [Page 42]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2405,7 +2405,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 43]
+Haynes                     Expires 6 July 2027                 [Page 43]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2461,7 +2461,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 44]
+Haynes                     Expires 6 July 2027                 [Page 44]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2517,7 +2517,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 45]
+Haynes                     Expires 6 July 2027                 [Page 45]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2573,7 +2573,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 46]
+Haynes                     Expires 6 July 2027                 [Page 46]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2629,7 +2629,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 47]
+Haynes                     Expires 6 July 2027                 [Page 47]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2685,7 +2685,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 48]
+Haynes                     Expires 6 July 2027                 [Page 48]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2741,7 +2741,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 49]
+Haynes                     Expires 6 July 2027                 [Page 49]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2797,7 +2797,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 50]
+Haynes                     Expires 6 July 2027                 [Page 50]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2853,7 +2853,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 51]
+Haynes                     Expires 6 July 2027                 [Page 51]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2909,7 +2909,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 52]
+Haynes                     Expires 6 July 2027                 [Page 52]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -2965,7 +2965,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 53]
+Haynes                     Expires 6 July 2027                 [Page 53]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3021,7 +3021,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 54]
+Haynes                     Expires 6 July 2027                 [Page 54]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3077,7 +3077,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 55]
+Haynes                     Expires 6 July 2027                 [Page 55]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3133,7 +3133,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 56]
+Haynes                     Expires 6 July 2027                 [Page 56]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3189,7 +3189,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 57]
+Haynes                     Expires 6 July 2027                 [Page 57]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3245,7 +3245,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 58]
+Haynes                     Expires 6 July 2027                 [Page 58]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3301,7 +3301,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 59]
+Haynes                     Expires 6 July 2027                 [Page 59]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3357,7 +3357,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 60]
+Haynes                     Expires 6 July 2027                 [Page 60]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3413,7 +3413,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 61]
+Haynes                     Expires 6 July 2027                 [Page 61]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3469,7 +3469,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 62]
+Haynes                     Expires 6 July 2027                 [Page 62]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3525,7 +3525,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 63]
+Haynes                     Expires 6 July 2027                 [Page 63]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3581,7 +3581,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 64]
+Haynes                     Expires 6 July 2027                 [Page 64]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3637,7 +3637,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 65]
+Haynes                     Expires 6 July 2027                 [Page 65]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3693,7 +3693,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 66]
+Haynes                     Expires 6 July 2027                 [Page 66]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3749,7 +3749,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 67]
+Haynes                     Expires 6 July 2027                 [Page 67]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3805,7 +3805,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 68]
+Haynes                     Expires 6 July 2027                 [Page 68]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3861,7 +3861,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 69]
+Haynes                     Expires 6 July 2027                 [Page 69]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3917,7 +3917,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 70]
+Haynes                     Expires 6 July 2027                 [Page 70]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -3973,7 +3973,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 71]
+Haynes                     Expires 6 July 2027                 [Page 71]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4029,7 +4029,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 72]
+Haynes                     Expires 6 July 2027                 [Page 72]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4085,7 +4085,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 73]
+Haynes                     Expires 6 July 2027                 [Page 73]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4141,7 +4141,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 74]
+Haynes                     Expires 6 July 2027                 [Page 74]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4197,7 +4197,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 75]
+Haynes                     Expires 6 July 2027                 [Page 75]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4253,7 +4253,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 76]
+Haynes                     Expires 6 July 2027                 [Page 76]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4278,6 +4278,19 @@ Internet-Draft             Flex File Layout v2              January 2027
    information.  For the flexible file v2 layout, this means that
    LAYOUTERROR4args is treated the same as ffv2_ioerr4.
 
+   A successful LAYOUTERROR acknowledges the error report.  It does not
+   confirm repair completion or transfer custody of chunk generations or
+   locks.  The client MUST NOT release outstanding chunk-retention,
+   lock, or recovery obligations solely because the report succeeded.
+   Those obligations follow the chunk protocol's settlement and explicit
+   custody-transfer rules in Section 6.9 of [CHUNKS] and Section 4.4 of
+   [CHUNKS].
+
+   The error-reporting rules in Section 15.6.3 of [RFC7862] remain
+   applicable.  This binding adds no LAYOUTERROR report-processing error
+   for a failure to journal or schedule repair.  Success does not assert
+   that every error report was durably recorded.
+
 12.  Flexible File Version 2 Layout Type LAYOUTSTATS
 
    If the client is using NFSv4.2 to communicate with the metadata
@@ -4291,6 +4304,15 @@ Internet-Draft             Flex File Layout v2              January 2027
 13.  Flexible File Version 2 Layout Type Creation Hint
 
    The layouthint4 type is defined in the [RFC8881] as in Figure 29.
+
+
+
+
+
+Haynes                     Expires 6 July 2027                 [Page 77]
+
+Internet-Draft             Flex File Layout v2              January 2027
+
 
       struct layouthint4 {
           layouttype4        loh_type;
@@ -4306,13 +4328,6 @@ Internet-Draft             Flex File Layout v2              January 2027
    compatibility).  If the loh_type layout type is
    LAYOUT4_FLEX_FILES_V2, then the loh_body opaque value is defined by
    the ffv2_layouthint4 type (see Section 6.11).
-
-
-
-Haynes                     Expires 5 July 2027                 [Page 77]
-
-Internet-Draft             Flex File Layout v2              January 2027
-
 
 14.  ff_layouthint4
 
@@ -4348,6 +4363,13 @@ Internet-Draft             Flex File Layout v2              January 2027
    *  When the file's layout changes, rendering outstanding layouts
       invalid.
 
+
+
+Haynes                     Expires 6 July 2027                 [Page 78]
+
+Internet-Draft             Flex File Layout v2              January 2027
+
+
    *  When existing layouts are inconsistent with the need to enforce
       locking constraints.
 
@@ -4360,15 +4382,6 @@ Internet-Draft             Flex File Layout v2              January 2027
    notify the client to return some or all of its layouts.  Section 22.3
    of [RFC8881] defines the allowed types of the "NFSv4 Recallable
    Object Types Registry".
-
-
-
-
-
-Haynes                     Expires 5 July 2027                 [Page 78]
-
-Internet-Draft             Flex File Layout v2              January 2027
-
 
       /// const RCA4_TYPE_MASK_FF2_LAYOUT_MIN     = 20;
       /// const RCA4_TYPE_MASK_FF2_LAYOUT_MAX     = 21;
@@ -4403,6 +4416,16 @@ Internet-Draft             Flex File Layout v2              January 2027
    the least, keeping at most craa_layouts_to_keep flexible file
    layouts.
 
+
+
+
+
+
+Haynes                     Expires 6 July 2027                 [Page 79]
+
+Internet-Draft             Flex File Layout v2              January 2027
+
+
    The PNFS_FF_RCA4_TYPE_MASK_READ flag notifies the client to return
    layouts of iomode LAYOUTIOMODE4_READ.  Similarly, the
    PNFS_FF_RCA4_TYPE_MASK_RW flag notifies the client to return layouts
@@ -4418,14 +4441,6 @@ Internet-Draft             Flex File Layout v2              January 2027
    [RFC8881]).  To avoid data corruption from a revoked client
    continuing to issue I/O, the metadata server MUST fence the revoked
    client from the affected data files.  The mechanism varies by
-
-
-
-Haynes                     Expires 5 July 2027                 [Page 79]
-
-Internet-Draft             Flex File Layout v2              January 2027
-
-
    coupling model and by whether the client's data authorization
    stateids have been registered with the data servers via
    TRUST_STATEID:
@@ -4459,6 +4474,14 @@ Internet-Draft             Flex File Layout v2              January 2027
       either coupling model when the storage device supports the
       required NFSv4.2 operations.
 
+
+
+
+Haynes                     Expires 6 July 2027                 [Page 80]
+
+Internet-Draft             Flex File Layout v2              January 2027
+
+
 17.  EXCHGID4_FLAG_USE_ERASURE_DS
 
       /// const EXCHGID4_FLAG_USE_ERASURE_DS      = 0x00100000;
@@ -4474,13 +4497,6 @@ Internet-Draft             Flex File Layout v2              January 2027
    EXCHGID4_FLAG_MASK_PNFS.  However, that does not mask out
    EXCHGID4_FLAG_USE_ERASURE_DS.  I.e., EXCHGID4_FLAG_USE_ERASURE_DS can
    be used in combination with all of the pNFS flags.
-
-
-
-Haynes                     Expires 5 July 2027                 [Page 80]
-
-Internet-Draft             Flex File Layout v2              January 2027
-
 
    If the data server sets EXCHGID4_FLAG_USE_ERASURE_DS during the
    EXCHANGE_ID operation, then it MUST support the client CHUNK
@@ -4515,6 +4531,13 @@ Internet-Draft             Flex File Layout v2              January 2027
    each of which has a ffv2_encoding_type4.  Mixing encoding types in a
    single file's mirror set addresses several use cases:
 
+
+
+Haynes                     Expires 6 July 2027                 [Page 81]
+
+Internet-Draft             Flex File Layout v2              January 2027
+
+
    Assimilation and export:  assimilation of a non-erasure-coded file
       into an erasure-coded representation, or export of an erasure-
       coded file to a non-erasure-coded representation.
@@ -4530,13 +4553,6 @@ Internet-Draft             Flex File Layout v2              January 2027
       corruption pattern that affects parity shards identically), a
       second mirror in a different encoding provides an independent
       recovery path.
-
-
-
-Haynes                     Expires 5 July 2027                 [Page 81]
-
-Internet-Draft             Flex File Layout v2              January 2027
-
 
    Client-capability routing:  a proxy server sees the full mirror set
       and chooses between encodings on behalf of clients that do not
@@ -4573,23 +4589,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Haynes                     Expires 5 July 2027                 [Page 82]
+Haynes                     Expires 6 July 2027                 [Page 82]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4645,7 +4645,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 83]
+Haynes                     Expires 6 July 2027                 [Page 83]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4701,7 +4701,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 84]
+Haynes                     Expires 6 July 2027                 [Page 84]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4757,7 +4757,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 85]
+Haynes                     Expires 6 July 2027                 [Page 85]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4813,7 +4813,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 86]
+Haynes                     Expires 6 July 2027                 [Page 86]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4869,7 +4869,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 87]
+Haynes                     Expires 6 July 2027                 [Page 87]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4925,7 +4925,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 88]
+Haynes                     Expires 6 July 2027                 [Page 88]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -4981,7 +4981,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 89]
+Haynes                     Expires 6 July 2027                 [Page 89]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5037,7 +5037,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 90]
+Haynes                     Expires 6 July 2027                 [Page 90]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5093,7 +5093,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 91]
+Haynes                     Expires 6 July 2027                 [Page 91]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5149,7 +5149,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 92]
+Haynes                     Expires 6 July 2027                 [Page 92]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5205,7 +5205,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 93]
+Haynes                     Expires 6 July 2027                 [Page 93]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5261,7 +5261,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 94]
+Haynes                     Expires 6 July 2027                 [Page 94]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5317,7 +5317,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 95]
+Haynes                     Expires 6 July 2027                 [Page 95]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5373,7 +5373,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 96]
+Haynes                     Expires 6 July 2027                 [Page 96]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5429,7 +5429,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 97]
+Haynes                     Expires 6 July 2027                 [Page 97]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5485,7 +5485,7 @@ Internet-Draft             Flex File Layout v2              January 2027
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 98]
+Haynes                     Expires 6 July 2027                 [Page 98]
 
 Internet-Draft             Flex File Layout v2              January 2027
 
@@ -5541,4 +5541,4 @@ Author's Address
 
 
 
-Haynes                     Expires 5 July 2027                 [Page 99]
+Haynes                     Expires 6 July 2027                 [Page 99]
